@@ -5,6 +5,7 @@ umask 077
 
 IMAGE="${1:-}"
 DEPLOY_PATH="${DEPLOY_PATH:-/srv/spend-track}"
+LOCK_FILE="$DEPLOY_PATH/deploy.lock"
 ENV_FILE="${DEPLOY_ENV_FILE:-$DEPLOY_PATH/production.env}"
 NETWORK="${DEPLOY_NETWORK:-spend-track}"
 API="${DEPLOY_API_CONTAINER:-api}"
@@ -71,6 +72,11 @@ image_repository() {
   local repository="${1%@*}"
   [[ ${repository##*/} == *:* ]] && repository="${repository%:*}"
   printf '%s\n' "$repository"
+}
+
+acquire_lock() {
+  exec 9>>"$LOCK_FILE"
+  flock -n 9 || fail "another deployment holds $LOCK_FILE"
 }
 
 preflight() {
@@ -180,6 +186,7 @@ prune_backups() {
   rm -f -- "${backups[@]:0:excess}"
 }
 
+acquire_lock
 preflight
 pull_image
 back_up_database

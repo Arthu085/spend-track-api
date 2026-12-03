@@ -139,6 +139,7 @@ jobs:
       contents: read
     env:
       IMAGE_REF: ${{ needs.plan.outputs.image }}:${{ needs.plan.outputs.tag }}
+      DEPLOY_ID: ${{ needs.plan.outputs.tag }}-${{ github.run_id }}-${{ github.run_attempt }}
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: ${{ vars.DEPLOY_USER }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
@@ -191,7 +192,7 @@ jobs:
           EOF
           echo "SSH_CONFIG=$ssh_dir/config" >> "$GITHUB_ENV"
 
-      - name: Upload and run the deploy script
+      - name: Upload the deploy scripts and start the deployment
         env:
           DEPLOY_ENV_FILE: ${{ vars.DEPLOY_ENV_FILE }}
           DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK }}
@@ -220,7 +221,46 @@ jobs:
             exit 1
           fi
 
-          script="$DEPLOY_PATH/remote-deploy.sh"
-          ssh -F "$SSH_CONFIG" production "cat > '$script.tmp' && chmod 700 '$script.tmp' && mv '$script.tmp' '$script'" \
-            < scripts/deploy/remote-deploy.sh
-          ssh -F "$SSH_CONFIG" production "${remote[*]} '$script' '$IMAGE_REF'"
+          for file in remote-deploy.sh deploy-job.sh; do
+            script="$DEPLOY_PATH/$file"
+            ssh -F "$SSH_CONFIG" production "cat > '$script.tmp' && chmod 700 '$script.tmp' && mv '$script.tmp' '$script'" \
+              < "scripts/deploy/$file"
+          done
+          ssh -F "$SSH_CONFIG" production "${remote[*]} '$DEPLOY_PATH/deploy-job.sh' start '$DEPLOY_ID' '$IMAGE_REF'"
+
+      - name: Follow the deployment
+        shell: bash
+        env:
+          FOLLOW_TIMEOUT_SECONDS: 1800
+        run: |
+          job="DEPLOY_PATH='$DEPLOY_PATH' '$DEPLOY_PATH/deploy-job.sh'"
+          output="$RUNNER_TEMP/deploy.log"
+          : > "$output"
+          deadline=$((SECONDS + FOLLOW_TIMEOUT_SECONDS))
+          reconnects=0
+          while :; do
+            code=0
+            ssh -F "$SSH_CONFIG" production "$job follow '$DEPLOY_ID' $(wc -c < "$output") $((deadline - SECONDS))" \
+              | tee -a "$output" || code=${PIPESTATUS[0]}
+            ((code == 0)) && break
+            if ((code != 255)); then
+              echo "::error::Following deployment $DEPLOY_ID failed; it may still be running. Log: $DEPLOY_PATH/logs/deploy-$DEPLOY_ID.log"
+              exit "$code"
+            fi
+            if ((++reconnects > 5 || SECONDS >= deadline)); then
+              echo "::error::Lost the SSH connection; deployment $DEPLOY_ID keeps running on the host. Log: $DEPLOY_PATH/logs/deploy-$DEPLOY_ID.log"
+              exit 1
+            fi
+            echo "::warning::Lost the SSH connection; reconnecting to follow deployment $DEPLOY_ID."
+            sleep 10
+          done
+
+          status="$(ssh -F "$SSH_CONFIG" production "cat '$DEPLOY_PATH/logs/deploy-$DEPLOY_ID.status'")"
+          if ! [[ $status =~ ^[0-9]+$ ]]; then
+            echo "::error::Unexpected exit status '$status' for deployment $DEPLOY_ID."
+            exit 1
+          fi
+          if ((status != 0)); then
+            echo "::error::Deployment $DEPLOY_ID failed with exit status $status. Log: $DEPLOY_PATH/logs/deploy-$DEPLOY_ID.log"
+          fi
+          exit "$status"

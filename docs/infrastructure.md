@@ -312,7 +312,7 @@ historical settlements as ordinary payments.
 A provider-independent sequence; each step maps to the platform's equivalent (a Kubernetes `Job` and
 `Deployment`, an ECS task and service, ...). `scripts/smoke-test-prod-image.sh` runs steps 2–9
 against disposable containers and is the executable reference. For the single-host layout,
-`.github/workflows/deploy.yml` and `scripts/deploy/remote-deploy.sh` automate steps 1 and 3–7 with a
+`.github/workflows/deploy.yml` and `scripts/deploy/` automate steps 1 and 3–7 with a
 [single-instance replacement](#single-instance-replacement)
 ([Continuous deployment](deployment.md#continuous-deployment)).
 Follow the [financial feature cutover](#historical-settlements-and-recurring-contributions-cutover)
