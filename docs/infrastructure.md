@@ -8,7 +8,8 @@ procedures they do not make obvious. Implementation of the mechanisms mentioned 
 
 For a first production deployment on a single host, follow the provider-independent
 [deployment guide](deployment.md). It connects the production image to the frontend, HTTPS,
-persistent PostgreSQL, SMTP, and backups without the development Compose stack.
+persistent PostgreSQL, SMTP, and backups without the development Compose stack, and its
+[continuous deployment](deployment.md#continuous-deployment) section automates later releases.
 
 ## Local development
 
@@ -310,7 +311,10 @@ historical settlements as ordinary payments.
 
 A provider-independent sequence; each step maps to the platform's equivalent (a Kubernetes `Job` and
 `Deployment`, an ECS task and service, ...). `scripts/smoke-test-prod-image.sh` runs steps 2–9
-against disposable containers and is the executable reference.
+against disposable containers and is the executable reference. For the single-host layout,
+`.github/workflows/deploy.yml` and `scripts/deploy/` automate steps 1 and 3–7 with a
+[single-instance replacement](#single-instance-replacement)
+([Continuous deployment](deployment.md#continuous-deployment)).
 Follow the [financial feature cutover](#historical-settlements-and-recurring-contributions-cutover)
 instead when applying migrations `1793896076380` and `1793897757086`.
 
@@ -564,10 +568,19 @@ docker build --target prod -t api:prod .
 scripts/smoke-test-prod-image.sh api:prod
 ```
 
+`.github/workflows/deploy.yml` runs after `CI` completes successfully for a push to `main`, and on
+manual dispatch from `main`, which rebuilds only a commit whose push CI succeeded. It does nothing
+unless the repository variable `DEPLOY_ENABLED` is `true`. It builds the commit CI tested, publishes
+it to GHCR as `ghcr.io/<owner>/<repository>:<commit SHA>` and `:main`, and deploys it to one host
+over SSH through the `production` environment. The CI jobs are unchanged and gate it: a failed or
+pull-request CI run never deploys. Setup, configuration, and rollback are in
+[Continuous deployment](deployment.md#continuous-deployment).
+
 ## Known limitations
 
-- **No deployment target.** CI builds and tests the `prod` image but publishes it nowhere; pushing
-  and rolling out belong to the hosting platform.
+- **Single-host deployment only.** CI publishes nothing. The optional deploy workflow publishes to
+  GHCR and replaces one API container on one host, with a short outage; other platforms, rolling
+  deployments, and the frontend rollout belong to the hosting setup.
 - **No outbox metrics or replay.** Queue health comes from logs and SQL; `FAILED` jobs cannot be
   replayed.
 - **No healthcheck on the Compose `api`.** Only the `prod` image declares one; Compose defines one
