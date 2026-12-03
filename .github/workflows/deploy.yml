@@ -1,0 +1,218 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Published image tag to redeploy or roll back to (a full commit SHA). Leave empty to build and deploy the current main commit.
+        type: string
+        required: false
+
+# A running deployment is never cancelled; a newer queued run replaces an older queued one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  plan:
+    name: Resolve image
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      build: ${{ steps.resolve.outputs.build }}
+    steps:
+      - name: Resolve image
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          if [ -n "$IMAGE_TAG" ]; then
+            if ! [[ $IMAGE_TAG =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+              echo "::error::image_tag '$IMAGE_TAG' is not a valid image tag."
+              exit 1
+            fi
+            tag="$IMAGE_TAG"
+            build=false
+          else
+            if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Run this workflow from main, or pass image_tag to deploy a published image."
+              exit 1
+            fi
+            if [ "$EVENT_NAME" = workflow_run ]; then
+              main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+              if [ "$main_sha" != "$HEAD_SHA" ]; then
+                echo "::notice::Skipped $HEAD_SHA: main has moved to $main_sha, whose CI run deploys it."
+                exit 0
+              fi
+            fi
+            tag="$HEAD_SHA"
+            build=true
+          fi
+
+          {
+            echo "image=$image"
+            echo "tag=$tag"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Publish image
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_REF: ${{ needs.plan.outputs.image }}:${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Check the published image
+        if: needs.plan.outputs.build != 'true'
+        run: |
+          if ! docker buildx imagetools inspect "$IMAGE_REF" > /dev/null; then
+            echo "::error::$IMAGE_REF is not published."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: needs.plan.outputs.build == 'true'
+        with:
+          ref: ${{ needs.plan.outputs.tag }}
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v3
+        if: needs.plan.outputs.build == 'true'
+
+      - name: Build and push prod target
+        if: needs.plan.outputs.build == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: prod
+          push: true
+          tags: |
+            ${{ env.IMAGE_REF }}
+            ${{ needs.plan.outputs.image }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.plan.outputs.tag }}
+          cache-from: type=gha,scope=prod
+
+  deploy:
+    name: Deploy to production
+    needs: [plan, image]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    env:
+      IMAGE_REF: ${{ needs.plan.outputs.image }}:${{ needs.plan.outputs.tag }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      DEPLOY_SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          sparse-checkout: scripts/deploy
+          persist-credentials: false
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set for the production environment; see docs/deployment.md#continuous-deployment."
+              exit 1
+            fi
+          done
+          if ! [[ $DEPLOY_HOST =~ ^[A-Za-z0-9.:-]+$ && $DEPLOY_USER =~ ^[A-Za-z0-9._-]+$ && $DEPLOY_SSH_PORT =~ ^[0-9]+$ ]]; then
+            echo "::error::DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_PORT contains unexpected characters."
+            exit 1
+          fi
+          if ! [[ $DEPLOY_PATH =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::DEPLOY_PATH must be an absolute path of letters, digits, '.', '_', '-', and '/'."
+            exit 1
+          fi
+
+          ssh_dir="$RUNNER_TEMP/ssh"
+          install -m 700 -d "$ssh_dir"
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          cat > "$ssh_dir/config" <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_SSH_PORT
+            IdentityFile $ssh_dir/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile $ssh_dir/known_hosts
+            GlobalKnownHostsFile /dev/null
+            ServerAliveInterval 30
+            ServerAliveCountMax 4
+          EOF
+          echo "SSH_CONFIG=$ssh_dir/config" >> "$GITHUB_ENV"
+
+      - name: Upload and run the deploy script
+        env:
+          DEPLOY_ENV_FILE: ${{ vars.DEPLOY_ENV_FILE }}
+          DEPLOY_NETWORK: ${{ vars.DEPLOY_NETWORK }}
+          DEPLOY_API_CONTAINER: ${{ vars.DEPLOY_API_CONTAINER }}
+          DEPLOY_POSTGRES_CONTAINER: ${{ vars.DEPLOY_POSTGRES_CONTAINER }}
+          DEPLOY_DB_NAME: ${{ vars.DEPLOY_DB_NAME }}
+          DEPLOY_DB_USER: ${{ vars.DEPLOY_DB_USER }}
+          DEPLOY_BACKUP_DIR: ${{ vars.DEPLOY_BACKUP_DIR }}
+          DEPLOY_KEEP_IMAGES: ${{ vars.DEPLOY_KEEP_IMAGES }}
+          DEPLOY_KEEP_BACKUPS: ${{ vars.DEPLOY_KEEP_BACKUPS }}
+          DEPLOY_READY_TIMEOUT_SECONDS: ${{ vars.DEPLOY_READY_TIMEOUT_SECONDS }}
+        run: |
+          remote=(env)
+          for name in DEPLOY_PATH DEPLOY_ENV_FILE DEPLOY_NETWORK DEPLOY_API_CONTAINER DEPLOY_POSTGRES_CONTAINER \
+            DEPLOY_DB_NAME DEPLOY_DB_USER DEPLOY_BACKUP_DIR DEPLOY_KEEP_IMAGES DEPLOY_KEEP_BACKUPS DEPLOY_READY_TIMEOUT_SECONDS; do
+            value="${!name}"
+            [ -n "$value" ] || continue
+            if ! [[ $value =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "::error::$name contains unexpected characters."
+              exit 1
+            fi
+            remote+=("$name=$value")
+          done
+          if ! [[ $IMAGE_REF =~ ^[a-z0-9./_-]+:[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error::Unexpected image reference '$IMAGE_REF'."
+            exit 1
+          fi
+
+          script="$DEPLOY_PATH/remote-deploy.sh"
+          ssh -F "$SSH_CONFIG" production "cat > '$script.tmp' && chmod 700 '$script.tmp' && mv '$script.tmp' '$script'" \
+            < scripts/deploy/remote-deploy.sh
+          ssh -F "$SSH_CONFIG" production "${remote[*]} '$script' '$IMAGE_REF'"

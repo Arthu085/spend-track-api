@@ -235,12 +235,165 @@ roles a recovery must recreate. See PostgreSQL's
    - **Backup restore:** replaces everything written since the backup. Prefer a forward fix when
      production data would be lost.
 
+## Continuous deployment
+
+[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) automates
+[Updates and rollback](#updates-and-rollback) for this single-host layout. When `CI` succeeds on a
+push to `main`, it builds the `prod` target from the exact commit CI tested, publishes it to GHCR, and
+runs [`scripts/deploy/remote-deploy.sh`](../scripts/deploy/remote-deploy.sh) on the host over SSH. It
+does nothing until the repository variable `DEPLOY_ENABLED` is `true`, so the workflow is skipped
+instead of failing while no host is configured. The frontend bundle, the proxy, the first
+administrator, and off-host backups stay manual.
+
+### What a deployment does
+
+1. **Image.** The workflow builds the commit and pushes `ghcr.io/<owner>/<repository>:<full commit SHA>`
+   plus a moving `main` tag, with the repository name lowercased. It uses the job's `GITHUB_TOKEN`
+   with `packages: write`; no other job can write packages. A CI run for a commit that is no longer
+   the tip of `main`, for example a re-run of an older run, is skipped, so it cannot roll production
+   back.
+2. **Host.** The `production` job writes the deploy key to a mode `600` file, connects with
+   `StrictHostKeyChecking=yes` against the pinned `DEPLOY_KNOWN_HOSTS` only, uploads the script to
+   `$DEPLOY_PATH/remote-deploy.sh`, and runs it with the image reference. The runner passes no
+   runtime secret; the host's env file holds them all.
+3. **Script.** It stops at the first failing step:
+   1. checks the env file, the network, the PostgreSQL container, and that no `<api>-previous`
+      container is left over;
+   2. pulls the image;
+   3. writes a custom-format `pg_dump` to `<backups>/<database>-<UTC timestamp>.dump` with mode `600`
+      and checks that it is non-empty and readable by `pg_restore --list`;
+   4. runs `migration:run:prod`, then `seed:prod`, as one-off containers on the network with the env
+      file;
+   5. replaces the API following [Single-instance replacement](infrastructure.md#single-instance-replacement):
+      stops it, renames it to `<api>-previous`, and starts the new image with
+      `--restart unless-stopped`, `--stop-timeout 30`, the same network and env file, and no
+      published port;
+   6. waits for `GET /api/health/ready` to return `200`, probing with `node` inside the container
+      because the image has no `curl`. If the new container stops or the timeout passes, it prints
+      the new container's logs, removes it, renames and restarts the previous one, and exits
+      non-zero;
+   7. on success removes `<api>-previous`, keeps the newest images of the repository plus the
+      running one, and keeps the newest `<database>-*.dump` backups.
+
+Only one deployment runs at a time. A running deployment is never cancelled; while it runs, a newer
+queued run replaces an older queued one, so the latest `main` commit wins. Do not cancel a running
+deployment by hand: an interrupted run can leave the API stopped with `<api>-previous` in place.
+The next run then refuses to start until an operator restores
+(`docker rm -f api && docker rename api-previous api && docker start api`) or removes the leftover
+container.
+
+The script never runs `docker compose down -v`, `docker volume prune`, or anything else that touches
+the database volume.
+
+### Prepare the host once
+
+Do the [host preparation](#prepare-the-host), [self-hosted PostgreSQL](#self-hosted-postgresql), and
+[runtime environment](#runtime-environment) steps first, then:
+
+1. **Deploy user.** Create a dedicated user, for example `deploy`, that can run `docker`. Membership
+   in the `docker` group is equivalent to root on the host, so use the account for deployments only.
+2. **Deploy key.** Generate a key pair without a passphrase on a trusted machine
+   (`ssh-keygen -t ed25519 -N '' -C github-deploy -f deploy_key`). Append the public key to the deploy
+   user's `~/.ssh/authorized_keys` with the `restrict` option (`restrict ssh-ed25519 AAAA... github-deploy`),
+   which disables forwarding and terminal allocation. Store the private key as the `DEPLOY_SSH_KEY`
+   secret, then delete both local copies.
+3. **Host key.** Build the `DEPLOY_KNOWN_HOSTS` value from a channel you trust, such as the provider's
+   console: each line is `<host> <key type> <public key>` from `/etc/ssh/ssh_host_*_key.pub`, with
+   `[<host>]:<port>` as the host for a port other than 22. If you collect it with `ssh-keyscan`,
+   compare its fingerprints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the host.
+   The workflow never scans keys itself, so a changed host key fails the deployment.
+4. **Deployment directory.** Create `DEPLOY_PATH` (for example `/srv/spend-track`) owned by the deploy user
+   with mode `700`. Keep `production.env` there, owned by the deploy user with mode `600`: the Docker
+   CLI reads `--env-file` as the calling user. Backups go to `$DEPLOY_PATH/backups` by default.
+5. **Network and proxy.** The workflow starts the API with no published port, so the proxy must run
+   in a container on the same Docker network and forward `/api/` to `api:3000`. A proxy on the host
+   that targets `127.0.0.1:3000` cannot reach this container.
+6. **Registry access.** New GHCR packages are private. Either make the package public in its
+   settings after the first publish, or, as the deploy user, run `docker login ghcr.io` once with a
+   personal access token (classic) that has only `read:packages`. The token stays in the deploy
+   user's Docker configuration; the workflow never sends registry credentials to the host. Rotate it
+   before it expires.
+
+The first automatic deployment also works on an empty database: migrations and seeds create the
+schema, roles, abilities, and the global transaction category catalog. Create the first administrator afterwards as described in
+[First release](#first-release).
+
+### GitHub configuration
+
+Create the `production` environment under **Settings → Environments**. Restrict its deployment
+branches to `main` and add required reviewers if releases need approval; the deploy job waits for
+them. Then set:
+
+| Name | Kind | Where | Value |
+| --- | --- | --- | --- |
+| `DEPLOY_ENABLED` | Variable | Repository | `true` to enable deployments. The workflow checks it before entering the environment, so it must be a repository variable |
+| `DEPLOY_HOST` | Variable | `production` | Host name or IP address |
+| `DEPLOY_USER` | Variable | `production` | The deploy user |
+| `DEPLOY_PATH` | Variable | `production` | Absolute deployment directory, for example `/srv/spend-track` |
+| `DEPLOY_SSH_PORT` | Variable, optional | `production` | SSH port; defaults to `22` |
+| `DEPLOY_SSH_KEY` | Secret | `production` | The deploy private key |
+| `DEPLOY_KNOWN_HOSTS` | Secret | `production` | The host's `known_hosts` lines |
+
+The script's other settings default to the names in this guide. Override one by setting an
+environment variable of the same name in `production`; the workflow forwards only these names, and
+only values made of letters, digits, `.`, `_`, `-`, and `/`:
+
+| Variable | Default |
+| --- | --- |
+| `DEPLOY_ENV_FILE` | `$DEPLOY_PATH/production.env` |
+| `DEPLOY_NETWORK` | `spend-track` |
+| `DEPLOY_API_CONTAINER` | `api` (the previous container becomes `<name>-previous`) |
+| `DEPLOY_POSTGRES_CONTAINER` | `spend-track-postgres` |
+| `DEPLOY_DB_NAME` / `DEPLOY_DB_USER` | `spend_track` / `spend_track`, used by `pg_dump` |
+| `DEPLOY_BACKUP_DIR` | `$DEPLOY_PATH/backups` |
+| `DEPLOY_KEEP_IMAGES` | `3` |
+| `DEPLOY_KEEP_BACKUPS` | `7` |
+| `DEPLOY_READY_TIMEOUT_SECONDS` | `120` |
+
+To disable deployments, set `DEPLOY_ENABLED` to anything else or delete it.
+
+### Migrations run on every push to `main`
+
+Every merge to `main` that passes CI runs pending migrations against production, right after the
+backup and before the new API starts. The previous API keeps running against the migrated schema
+until it is stopped, and a rollback runs the previous image against it, so every migration must stay
+backward compatible: expand first and contract in a later release
+([Migrations and rolling deployments](infrastructure.md#migrations-and-rolling-deployments)). A
+migration that cannot be compatible needs a manual release with deployments disabled. Migrations
+`1793896076380` and `1793897757086` are such migrations: apply them through the
+[financial feature cutover](infrastructure.md#historical-settlements-and-recurring-contributions-cutover)
+before enabling continuous deployment on a host that does not have them yet.
+
+### Redeploy and roll back
+
+Run the workflow manually from **Actions → Deploy → Run workflow**, or with the GitHub CLI:
+
+```sh
+gh workflow run deploy.yml --ref main                              # rebuild and redeploy the current main commit
+gh workflow run deploy.yml --ref main -f image_tag=<full commit SHA>  # deploy an already published image
+```
+
+Without `image_tag`, the run must start from `main`; it builds that commit, as a push would. With
+`image_tag`, it skips the build, checks that the tag is published, and deploys it. Use the full
+commit SHA of a previous release to roll back. A rollback still takes a backup and runs
+`migration:run:prod` and `seed:prod` from the older image, which apply nothing new: **rolling back
+the image does not roll back migrations.** Revert the schema separately when needed, as described in
+[Rollback](infrastructure.md#rollback). The script pulls the tag in every run, so keep the
+published images of recent releases in GHCR.
+
+The script can also be run on the host directly, for example while GitHub is unavailable:
+
+```sh
+DEPLOY_PATH=/srv/spend-track /srv/spend-track/remote-deploy.sh ghcr.io/<owner>/<repository>:<full commit SHA>
+```
+
 ## Manual hosting work
 
 This repository and its CI provision no external service. Choosing the host and domain, DNS,
 certificates and renewal, private networks and firewall, secret injection, persistent storage, SMTP
-verification, image and bundle publication, restart supervision, probe and log monitoring, and
-backup scheduling with restore drills remain manual.
+verification, frontend bundle publication, restart supervision, probe and log monitoring, and
+off-host backup scheduling with restore drills remain manual. Publishing the API image and replacing
+the API are manual unless [continuous deployment](#continuous-deployment) is enabled.
 
 References: [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
 explains loopback bindings; [Nodemailer SMTP](https://nodemailer.com/smtp) defines the TLS settings.
