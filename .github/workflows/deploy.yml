@@ -28,6 +28,7 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
     outputs:
       image: ${{ steps.resolve.outputs.image }}
@@ -44,6 +45,11 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
 
+          if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run manual deployments from main."
+            exit 1
+          fi
+
           if [ -n "$IMAGE_TAG" ]; then
             if ! [[ $IMAGE_TAG =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
               echo "::error::image_tag '$IMAGE_TAG' is not a valid image tag."
@@ -52,15 +58,17 @@ jobs:
             tag="$IMAGE_TAG"
             build=false
           else
-            if [ "$EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != refs/heads/main ]; then
-              echo "::error::Run this workflow from main, or pass image_tag to deploy a published image."
-              exit 1
-            fi
             if [ "$EVENT_NAME" = workflow_run ]; then
               main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
               if [ "$main_sha" != "$HEAD_SHA" ]; then
                 echo "::notice::Skipped $HEAD_SHA: main has moved to $main_sha, whose CI run deploys it."
                 exit 0
+              fi
+            else
+              runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=push&status=success&per_page=1" --jq .total_count)"
+              if [ "$runs" -eq 0 ]; then
+                echo "::error::Commit $HEAD_SHA has no successful CI run for a push; wait for CI or pass image_tag."
+                exit 1
               fi
             fi
             tag="$HEAD_SHA"

@@ -322,7 +322,9 @@ schema, roles, abilities, and the global transaction category catalog. Create th
 
 Create the `production` environment under **Settings → Environments**. Restrict its deployment
 branches to `main` and add required reviewers if releases need approval; the deploy job waits for
-them. Then set:
+them. The branch restriction is the authoritative guard: GitHub enforces it before the job receives
+the environment's secrets, whereas the workflow's own `main` check runs from the dispatched ref and
+anyone who can push a branch can edit it there. Then set:
 
 | Name | Kind | Where | Value |
 | --- | --- | --- | --- |
@@ -373,8 +375,12 @@ gh workflow run deploy.yml --ref main                              # rebuild and
 gh workflow run deploy.yml --ref main -f image_tag=<full commit SHA>  # deploy an already published image
 ```
 
-Without `image_tag`, the run must start from `main`; it builds that commit, as a push would. With
-`image_tag`, it skips the build, checks that the tag is published, and deploys it. Use the full
+Every manual run must start from `main`, with or without `image_tag`; a run from another branch
+fails before it builds or deploys anything, and the `production` environment's branch restriction
+([GitHub configuration](#github-configuration)) rejects it even if that check is removed. Without
+`image_tag`, the run builds the current `main` commit, as a push would, but only after `CI` has
+succeeded for a push of that commit; otherwise it fails, so wait for CI first. With `image_tag`, it
+skips the build, checks that the tag is published, and deploys it. Use the full
 commit SHA of a previous release to roll back. A rollback still takes a backup and runs
 `migration:run:prod` and `seed:prod` from the older image, which apply nothing new: **rolling back
 the image does not roll back migrations.** Revert the schema separately when needed, as described in

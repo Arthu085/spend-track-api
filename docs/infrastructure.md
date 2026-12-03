@@ -569,10 +569,11 @@ scripts/smoke-test-prod-image.sh api:prod
 ```
 
 `.github/workflows/deploy.yml` runs after `CI` completes successfully for a push to `main`, and on
-manual dispatch. It does nothing unless the repository variable `DEPLOY_ENABLED` is `true`. It builds
-the commit CI tested, publishes it to GHCR as `ghcr.io/<owner>/<repository>:<commit SHA>` and `:main`,
-and deploys it to one host over SSH through the `production` environment. The CI jobs are unchanged
-and gate it: a failed or pull-request CI run never deploys. Setup, configuration, and rollback are in
+manual dispatch from `main`, which rebuilds only a commit whose push CI succeeded. It does nothing
+unless the repository variable `DEPLOY_ENABLED` is `true`. It builds the commit CI tested, publishes
+it to GHCR as `ghcr.io/<owner>/<repository>:<commit SHA>` and `:main`, and deploys it to one host
+over SSH through the `production` environment. The CI jobs are unchanged and gate it: a failed or
+pull-request CI run never deploys. Setup, configuration, and rollback are in
 [Continuous deployment](deployment.md#continuous-deployment).
 
 ## Known limitations
