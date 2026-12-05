@@ -6,6 +6,7 @@ import {
   applyExactFilter,
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
+import type { CreditCardListSort } from '../../../domain/repositories/credit-card-list-sort';
 import { CreditCardEntity } from '../../../domain/entities/credit-card.entity';
 import type {
   CreditCardListFilters,
@@ -18,6 +19,12 @@ import { CreditCardOrmEntity } from '../entities/credit-card.orm-entity';
 import { CreditCardMapper } from '../mappers/credit-card.mapper';
 
 const OWNER_CARDS_LOCK_NAMESPACE = 672503;
+
+const CREDIT_CARD_SORT_COLUMNS = {
+  name: 'card.name',
+  creditLimit: 'card.creditLimit',
+  status: 'card.status',
+};
 
 @Injectable()
 export class TypeOrmCreditCardRepository
@@ -36,6 +43,7 @@ export class TypeOrmCreditCardRepository
     offset: number,
     limit: number,
     filters: CreditCardListFilters = {},
+    sort?: CreditCardListSort,
   ): Promise<PaginatedCreditCards> {
     const qb = this.repository
       .createQueryBuilder('card')
@@ -45,6 +53,13 @@ export class TypeOrmCreditCardRepository
       .addOrderBy('card.id', 'ASC')
       .skip(offset)
       .take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        CREDIT_CARD_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('card.id', 'DESC');
+    }
 
     applyILikeFilter(qb, 'card.name', 'name', filters.name);
     applyExactFilter(qb, 'card.status', 'status', filters.status);

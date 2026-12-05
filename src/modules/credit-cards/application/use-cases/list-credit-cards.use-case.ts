@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PaginatedResult } from '@shared/application/dto';
 import { normalizeTextFilter } from '@shared/application/filters';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
+import type { CreditCardListSort } from '../../domain/repositories/credit-card-list-sort';
 import {
   CREDIT_CARD_REPOSITORY,
   type CreditCardRepository,
@@ -11,7 +12,7 @@ import {
   type CreditCardWithBalance,
 } from '../services/credit-card-statements';
 
-export interface ListCreditCardsInput {
+export interface ListCreditCardsInput extends CreditCardListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -38,6 +39,7 @@ export class ListCreditCardsUseCase {
         name: normalizeTextFilter(input.name),
         status: input.status ?? RecordStatus.ACTIVE,
       },
+      { sortBy: input.sortBy, sortOrder: input.sortOrder },
     );
 
     return PaginatedResult.of(

@@ -1,6 +1,7 @@
 import type { SpendingPerspective } from '@modules/preferences';
 import type { TransactionCategoryEntity } from '@modules/transaction-categories';
 import { CreditCardPurchaseEntity } from '../entities/credit-card-purchase.entity';
+import type { CreditCardPurchaseListSort } from './credit-card-purchase-list-sort';
 
 export const CREDIT_CARD_PURCHASE_REPOSITORY = Symbol(
   'CREDIT_CARD_PURCHASE_REPOSITORY',
@@ -36,6 +37,7 @@ export interface CreditCardPurchaseRepository {
     offset: number,
     limit: number,
     filters?: CreditCardPurchaseListFilters,
+    sort?: CreditCardPurchaseListSort,
   ): Promise<PaginatedCreditCardPurchases>;
   findByUuidForOwner(
     uuid: string,

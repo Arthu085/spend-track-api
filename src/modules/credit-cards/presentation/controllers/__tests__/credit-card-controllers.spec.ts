@@ -90,13 +90,20 @@ describe('CreditCardsController', () => {
         page: 1,
         limit: 20,
         status: RecordStatus.ACTIVE,
+        sortBy: 'creditLimit',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
     );
 
     expect(listExecute).toHaveBeenCalledWith(
-      expect.objectContaining({ ownerId: 41, status: RecordStatus.ACTIVE }),
+      expect.objectContaining({
+        ownerId: 41,
+        status: RecordStatus.ACTIVE,
+        sortBy: 'creditLimit',
+        sortOrder: 'DESC',
+      }),
     );
     expect(page.items[0]).toMatchObject({
       uuid: 'card-uuid',
@@ -346,12 +353,12 @@ describe('CreditCardPurchasesController', () => {
   const refundExecute = jest.fn().mockResolvedValue(buildCreditCardRefund());
   const deleteExecute = jest.fn().mockResolvedValue(undefined);
 
+  const listExecute = jest
+    .fn()
+    .mockResolvedValue(PaginatedResult.of([purchase], 1, 1, 20));
+
   const controller = new CreditCardPurchasesController(
-    mockOf<ListCreditCardPurchasesUseCase>({
-      execute: jest
-        .fn()
-        .mockResolvedValue(PaginatedResult.of([purchase], 1, 1, 20)),
-    }),
+    mockOf<ListCreditCardPurchasesUseCase>({ execute: listExecute }),
     mockOf<GetCreditCardPurchaseUseCase>({ execute }),
     mockOf<CreateCreditCardPurchaseUseCase>({ execute }),
     mockOf<CreateCreditCardRefundUseCase>({ execute: refundExecute }),
@@ -373,11 +380,16 @@ describe('CreditCardPurchasesController', () => {
       Object.assign(new ListCreditCardPurchasesQueryDto(), {
         page: 1,
         limit: 20,
+        sortBy: 'category',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
     );
 
+    expect(listExecute).toHaveBeenCalledWith(
+      expect.objectContaining({ sortBy: 'category', sortOrder: 'DESC' }),
+    );
     expect(page.items[0]).toMatchObject({
       amount: '300.00',
       installmentCount: 1,

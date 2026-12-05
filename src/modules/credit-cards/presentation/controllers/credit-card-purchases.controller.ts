@@ -44,7 +44,7 @@ export class CreditCardPurchasesController {
     .tags('credit-cards')
     .summary("List the authenticated user's credit card purchases")
     .description(
-      `Ordered by purchase date, newest first. from/to are inclusive on purchaseDate. ${OWNERSHIP_NOTE}`,
+      `Ordered by purchase date, newest first, unless sortBy is set. from/to are inclusive on purchaseDate. ${OWNERSHIP_NOTE}`,
     )
     .paginatedResponse(CreditCardPurchaseResponseDto)
     .build())
@@ -62,6 +62,8 @@ export class CreditCardPurchasesController {
       from: query.from,
       to: query.to,
       description: query.description,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return purchases.map((purchase) =>

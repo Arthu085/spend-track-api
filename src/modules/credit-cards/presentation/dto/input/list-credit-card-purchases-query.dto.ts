@@ -3,11 +3,23 @@ import { isProvided } from '@modules/transactions/presentation';
 import {
   DateOnlyField,
   PaginationQueryDto,
+  SortByField,
+  SortOrderField,
   TextFilterField,
   UuidFilterField,
 } from '@shared/presentation/dto';
+import {
+  CREDIT_CARD_PURCHASE_SORT_FIELDS,
+  type CreditCardPurchaseListSort,
+} from '../../../domain/repositories/credit-card-purchase-list-sort';
 
 export class ListCreditCardPurchasesQueryDto extends PaginationQueryDto {
+  @SortByField(CREDIT_CARD_PURCHASE_SORT_FIELDS)
+  sortBy?: CreditCardPurchaseListSort['sortBy'];
+
+  @SortOrderField()
+  sortOrder?: CreditCardPurchaseListSort['sortOrder'];
+
   @UuidFilterField(
     'Purchases made with this card; an unknown card matches nothing.',
   )
