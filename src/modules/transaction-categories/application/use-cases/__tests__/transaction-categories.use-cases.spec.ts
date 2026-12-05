@@ -64,8 +64,29 @@ describe('categories use-cases', () => {
         scope: undefined,
         status: RecordStatus.ACTIVE,
       },
+      { sortBy: undefined, sortOrder: undefined },
     );
     expect(result).toMatchObject({ items: [], total: 0, page: 2, limit: 10 });
+  });
+
+  it('forwards optional sorting to the repository', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      sortBy: 'scope',
+      sortOrder: 'DESC',
+    });
+
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({ status: RecordStatus.ACTIVE }),
+      { sortBy: 'scope', sortOrder: 'DESC' },
+    );
   });
 
   it('reads a category visible to the caller', async () => {

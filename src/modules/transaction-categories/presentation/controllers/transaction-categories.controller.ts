@@ -40,7 +40,7 @@ export class TransactionCategoriesController {
     .tags('transaction-categories')
     .summary('List the global transaction categories and your personal ones')
     .description(
-      `Defaults to ACTIVE transaction categories, ordered by kind and stored name. ${VISIBILITY_NOTE}`,
+      `Defaults to ACTIVE transaction categories, ordered by kind and stored name unless sortBy is set. ${VISIBILITY_NOTE}`,
     )
     .paginatedResponse(TransactionCategoryResponseDto)
     .build())
@@ -56,6 +56,8 @@ export class TransactionCategoriesController {
       kind: query.kind,
       scope: query.scope,
       status: query.status,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return categories.map((category) =>
