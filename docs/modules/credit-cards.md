@@ -138,7 +138,8 @@ reference-month order:
   after the due date, and `CLOSED` otherwise. "Today" is `financeToday()`.
 
 `GET /credit-cards/:uuid/invoices` lists a card's invoices newest first; `GET /credit-card-invoices/:uuid`
-adds the charges (with installment number and count), refunds, and payments.
+adds the charges (with installment number and count), refunds, and payments. Invoice statements are
+computed in memory, so the invoice list has no sorting parameters.
 
 ## Payments
 
@@ -183,6 +184,17 @@ rejected. A historical settlement records the fact without moving money.
 - To correct one, cancel it with the payment cancellation route and record it again. It stays listed
   with `canceledAt`, the invoice owes the amount again, no account balance changes, and both actions
   are audited (`CreditCardPayment.recordHistoricalSettlement`, `CreditCardPayment.cancel`).
+
+## Listing order
+
+`GET /credit-cards` accepts optional `sortBy` (`name`, `creditLimit`, `status`) and
+`GET /credit-card-purchases` accepts `sortBy` (`purchaseDate`, `description`, `card`, `category`,
+`amount`), both with `sortOrder` (`ASC`, `DESC`). An explicit field defaults to ascending order; a
+direction without a field leaves the default order unchanged (cards: default card first, then name;
+purchases: newest purchase date first). Explicit sorting uses internal id descending to break ties
+before pagination. `card` and `category` sort the stored card and category names, and `status` the
+stored value, rather than translated labels. Computed figures (outstanding, available limit) are not
+sortable. Invalid or repeated sorting parameters receive a localized validation error (`400`).
 
 ## Concurrency
 

@@ -4,6 +4,7 @@ import { normalizeTextFilter } from '@shared/application/filters';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { AccountEntity } from '../../domain/entities/account.entity';
 import { AccountType } from '../../domain/enums/account-type.enum';
+import type { AccountListSort } from '../../domain/repositories/account-list-sort';
 import {
   ACCOUNT_REPOSITORY,
   type AccountRepository,
@@ -14,7 +15,7 @@ import {
 } from '../ports/account-ledger.port';
 import { withCurrentBalances } from '../services/with-current-balances';
 
-export interface ListAccountsInput {
+export interface ListAccountsInput extends AccountListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -45,6 +46,7 @@ export class ListAccountsUseCase {
           type: input.type,
           status: input.status ?? RecordStatus.ACTIVE,
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(

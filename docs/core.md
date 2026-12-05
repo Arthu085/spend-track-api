@@ -117,8 +117,10 @@ the result without fallbacks. Code reads configuration through the typed `AppCon
 
 `SortByField(fields)` and `SortOrderField()` combine optional Swagger parameters with localized
 validation. List query DTOs provide an explicit domain-owned field allowlist; adapters map those
-fields to fixed ORM properties. Sort directions are `ASC` or `DESC`. Individual listing contracts
-and default order are documented in their module documents.
+fields to fixed ORM properties. Sort directions are `ASC` or `DESC`. An explicit field is followed
+by internal id descending as a tiebreaker; without `sortBy` the listing keeps its default order.
+Enum columns sort in their PostgreSQL declaration order, not alphabetically or by translated label.
+Individual listing contracts and default order are documented in their module documents.
 
 ## Swagger UI
 

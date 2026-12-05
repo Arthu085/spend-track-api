@@ -109,6 +109,16 @@ and has no route, so `assertRecordActive` does not apply here.
   ones are accepted, so a client may resend them.
 - Only planned transactions can be soft-deleted; otherwise `TransactionNotDeletableError` (`409`).
 
+## Listing order
+
+`GET /transactions` accepts optional `sortBy` (`date`, `description`, `type`, `category`,
+`account`, `state`, `amount`) and `sortOrder` (`ASC`, `DESC`). An explicit field defaults to
+ascending order; a direction without a field leaves the default order (newest date first)
+unchanged. Explicit sorting uses internal id descending to break ties before pagination. `category`
+sorts the stored category name (transfers have none and sort last in ascending order) and
+`account` the source account's name; enum fields sort by stored value rather than translated labels.
+Invalid or repeated sorting parameters receive a localized validation error (`400`).
+
 ## Concurrency
 
 Every write runs in one database transaction. Create, update, and state changes first take the

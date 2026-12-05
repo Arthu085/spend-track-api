@@ -2,6 +2,7 @@ import type { TransactionCategoryEntity } from '@modules/transaction-categories'
 import { TransactionEntity } from '../entities/transaction.entity';
 import { TransactionState } from '../enums/transaction-state.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
+import type { TransactionListSort } from './transaction-list-sort';
 
 export const TRANSACTION_REPOSITORY = Symbol('TRANSACTION_REPOSITORY');
 
@@ -55,6 +56,7 @@ export interface TransactionRepository {
     offset: number,
     limit: number,
     filters?: TransactionListFilters,
+    sort?: TransactionListSort,
   ): Promise<PaginatedTransactions>;
   findByUuidForOwner(
     uuid: string,

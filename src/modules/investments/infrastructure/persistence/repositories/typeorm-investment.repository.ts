@@ -6,6 +6,7 @@ import {
   applyExactFilter,
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
+import type { InvestmentListSort } from '../../../domain/repositories/investment-list-sort';
 import { InvestmentEntity } from '../../../domain/entities/investment.entity';
 import type {
   InvestmentListFilters,
@@ -16,6 +17,12 @@ import { InvestmentOrmEntity } from '../entities/investment.orm-entity';
 import { InvestmentMapper } from '../mappers/investment.mapper';
 
 const OWNER_INVESTMENTS_LOCK_NAMESPACE = 672504;
+
+const INVESTMENT_SORT_COLUMNS = {
+  name: 'investment.name',
+  type: 'investment.type',
+  status: 'investment.status',
+};
 
 @Injectable()
 export class TypeOrmInvestmentRepository
@@ -34,11 +41,18 @@ export class TypeOrmInvestmentRepository
     offset: number,
     limit: number,
     filters: InvestmentListFilters = {},
+    sort?: InvestmentListSort,
   ): Promise<PaginatedInvestments> {
-    const [rows, total] = await this.ownerQuery(ownerId, filters)
-      .skip(offset)
-      .take(limit)
-      .getManyAndCount();
+    const qb = this.ownerQuery(ownerId, filters).skip(offset).take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        INVESTMENT_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('investment.id', 'DESC');
+    }
+
+    const [rows, total] = await qb.getManyAndCount();
 
     return { items: rows.map((row) => InvestmentMapper.toDomain(row)), total };
   }

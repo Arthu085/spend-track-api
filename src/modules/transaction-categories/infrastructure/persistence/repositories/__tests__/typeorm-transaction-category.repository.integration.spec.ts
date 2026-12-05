@@ -151,6 +151,60 @@ describe('TypeOrmTransactionCategoryRepository (integration)', () => {
     expect(lastPage.total).toBe(11);
   });
 
+  it('sorts by scope with global categories first in ascending order', async () => {
+    const owner = await insertUser();
+    const pets = await repository.create(personal(owner, 'Pets'));
+    const gym = await repository.create(personal(owner, 'Gym'));
+
+    const ascending = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      {},
+      { sortBy: 'scope' },
+    );
+
+    const firstPage = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      1,
+      {},
+      { sortBy: 'scope', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await repository.findAllPaginatedVisibleTo(
+      owner,
+      1,
+      1,
+      {},
+      { sortBy: 'scope', sortOrder: 'DESC' },
+    );
+
+    const byName = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      { scope: TransactionCategoryScope.PERSONAL },
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    expect(ascending.total).toBe(18);
+    expect(
+      ascending.items
+        .slice(0, 16)
+        .every(({ scope }) => scope === TransactionCategoryScope.GLOBAL),
+    ).toBe(true);
+    expect(ascending.items.slice(16).map(({ uuid }) => uuid)).toEqual([
+      gym.uuid,
+      pets.uuid,
+    ]);
+    expect([firstPage.items[0].uuid, secondPage.items[0].uuid]).toEqual([
+      gym.uuid,
+      pets.uuid,
+    ]);
+    expect(byName.items.map(({ uuid }) => uuid)).toEqual([pets.uuid, gym.uuid]);
+  });
+
   it('soft-deletes a personal category so it is no longer found or listed', async () => {
     const owner = await insertUser();
     const category = await repository.create(personal(owner, 'Temporary'));

@@ -48,7 +48,7 @@ export class InvestmentsController {
     .tags('investments')
     .summary("List the authenticated user's investments, reserves, and goals")
     .description(
-      `Defaults to ACTIVE ones, ordered by name, each with its current value. ${OWNERSHIP_NOTE}`,
+      `Defaults to ACTIVE ones, ordered by name unless sortBy is set, each with its current value. ${OWNERSHIP_NOTE}`,
     )
     .paginatedResponse(InvestmentResponseDto)
     .build())
@@ -64,6 +64,8 @@ export class InvestmentsController {
       name: query.name,
       type: query.type,
       status: query.status,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return investments.map((entry) =>

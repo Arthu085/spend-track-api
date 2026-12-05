@@ -225,6 +225,8 @@ describe('credit card purchase use-cases', () => {
       limit: 20,
       cardUuid: 'card',
       description: ' tv ',
+      sortBy: 'amount',
+      sortOrder: 'DESC',
     });
 
     expect(context.purchases.findAllPaginatedByOwner).toHaveBeenCalledWith(
@@ -232,6 +234,7 @@ describe('credit card purchase use-cases', () => {
       0,
       20,
       expect.objectContaining({ cardUuid: 'card', description: 'tv' }),
+      { sortBy: 'amount', sortOrder: 'DESC' },
     );
     expect(page.total).toBe(5);
 

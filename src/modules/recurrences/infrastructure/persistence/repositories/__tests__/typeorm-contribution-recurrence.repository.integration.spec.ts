@@ -176,6 +176,82 @@ describe('contribution recurrence repositories (integration)', () => {
     );
   }
 
+  it('sorts the recurrence list before pagination with the newest one breaking ties', async () => {
+    const targets = await ownerWithTargets();
+
+    const create = (description: string, amount: number) =>
+      recurrences.create(
+        RecurrenceEntity.create({
+          uuid: randomUUID(),
+          ownerId: targets.ownerId,
+          type: RecurrenceType.INVESTMENT_CONTRIBUTION,
+          description,
+          amount,
+          frequency: RecurrenceFrequency.MONTHLY,
+          startDate: '2026-11-05',
+          endDate: null,
+          account: targets.account,
+          creditCard: null,
+          investment: targets.investment,
+          category: null,
+          notes: null,
+          savingStrategy: null,
+        }),
+      );
+
+    const rent = await create('Rent', 70000);
+    const gym = await create('Gym', 10000);
+    const bills = await create('Bills', 70000);
+
+    const firstPage = await recurrences.findAllPaginatedByOwner(
+      targets.ownerId,
+      0,
+      2,
+      TODAY,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await recurrences.findAllPaginatedByOwner(
+      targets.ownerId,
+      2,
+      2,
+      TODAY,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const byDescription = await recurrences.findAllPaginatedByOwner(
+      targets.ownerId,
+      0,
+      10,
+      TODAY,
+      {},
+      { sortBy: 'description', sortOrder: 'DESC' },
+    );
+
+    const defaults = await recurrences.findAllPaginatedByOwner(
+      targets.ownerId,
+      0,
+      10,
+      TODAY,
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([bills.uuid, rent.uuid, gym.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(byDescription.items.map(({ uuid }) => uuid)).toEqual([
+      rent.uuid,
+      gym.uuid,
+      bills.uuid,
+    ]);
+    expect(defaults.items.map(({ uuid }) => uuid)).toEqual([
+      bills.uuid,
+      gym.uuid,
+      rent.uuid,
+    ]);
+  });
   it('finds only owned, non-deleted active or paused references whose end has not passed', async () => {
     const owner = await ownerWithTargets();
     const foreign = await ownerWithTargets();

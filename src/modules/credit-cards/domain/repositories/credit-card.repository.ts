@@ -1,5 +1,6 @@
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { CreditCardEntity } from '../entities/credit-card.entity';
+import type { CreditCardListSort } from './credit-card-list-sort';
 
 export const CREDIT_CARD_REPOSITORY = Symbol('CREDIT_CARD_REPOSITORY');
 
@@ -19,6 +20,7 @@ export interface CreditCardRepository {
     offset: number,
     limit: number,
     filters?: CreditCardListFilters,
+    sort?: CreditCardListSort,
   ): Promise<PaginatedCreditCards>;
   findByUuidForOwner(
     uuid: string,

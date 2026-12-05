@@ -317,6 +317,46 @@ describe('credit card repositories (integration)', () => {
     expect(active.items.map(({ name }) => name)).toEqual(['Master']);
   });
 
+  it('sorts cards before pagination with the newest card breaking ties', async () => {
+    const f = await fixture();
+    const amex = await createCard(f.ownerId, 'Amex');
+    const master = await createCard(f.ownerId, 'Master');
+
+    const firstPage = await cards.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      2,
+      {},
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await cards.findAllPaginatedByOwner(
+      f.ownerId,
+      2,
+      2,
+      {},
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const tied = await cards.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      20,
+      {},
+      { sortBy: 'creditLimit' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([f.card.uuid, master.uuid, amex.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(tied.items.map(({ uuid }) => uuid)).toEqual([
+      master.uuid,
+      amex.uuid,
+      f.card.uuid,
+    ]);
+  });
+
   it('clears the default card, locks the owner cards, and soft-deletes', async () => {
     const f = await fixture();
 
@@ -477,6 +517,86 @@ describe('credit card repositories (integration)', () => {
     ]);
     expect(october.total).toBe(2);
     await expect(cards.hasHistory(f.ownerId, f.card.id)).resolves.toBe(true);
+  });
+
+  it('sorts purchases by amount, card, and category before pagination', async () => {
+    const f = await fixture();
+    const otherCard = await createCard(f.ownerId, 'Amex');
+
+    const pharmacy = await categories.create(
+      TransactionCategoryEntity.createPersonal({
+        uuid: randomUUID(),
+        ownerId: f.ownerId,
+        name: 'Pharmacy',
+        kind: TransactionCategoryKind.EXPENSE,
+        color: null,
+      }),
+    );
+
+    const small = await purchase(f, 100, '2026-10-01', 1, 'Small');
+
+    const large = await purchase(
+      { ...f, card: otherCard },
+      900,
+      '2026-10-02',
+      1,
+      'Large',
+    );
+
+    const medium = await purchase(
+      { ...f, groceries: pharmacy },
+      500,
+      '2026-10-03',
+      1,
+      'Medium',
+    );
+
+    const firstPage = await purchases.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      2,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await purchases.findAllPaginatedByOwner(
+      f.ownerId,
+      2,
+      2,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const byCard = await purchases.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      20,
+      {},
+      { sortBy: 'card' },
+    );
+
+    const byCategory = await purchases.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      20,
+      {},
+      { sortBy: 'category', sortOrder: 'DESC' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([large.uuid, medium.uuid, small.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(byCard.items.map(({ uuid }) => uuid)).toEqual([
+      large.uuid,
+      medium.uuid,
+      small.uuid,
+    ]);
+    expect(byCategory.items.map(({ uuid }) => uuid)).toEqual([
+      medium.uuid,
+      large.uuid,
+      small.uuid,
+    ]);
   });
 
   it('updates the details of a purchase', async () => {

@@ -1,11 +1,26 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { i18nValidationMessage } from 'nestjs-i18n';
-import { PaginationQueryDto, TextFilterField } from '@shared/presentation/dto';
+import {
+  PaginationQueryDto,
+  SortByField,
+  SortOrderField,
+  TextFilterField,
+} from '@shared/presentation/dto';
 import { RecurrenceState } from '../../../domain/enums/recurrence-state.enum';
 import { RecurrenceType } from '../../../domain/enums/recurrence-type.enum';
+import {
+  RECURRENCE_SORT_FIELDS,
+  type RecurrenceListSort,
+} from '../../../domain/repositories/recurrence-list-sort';
 
 export class ListRecurrencesQueryDto extends PaginationQueryDto {
+  @SortByField(RECURRENCE_SORT_FIELDS)
+  sortBy?: RecurrenceListSort['sortBy'];
+
+  @SortOrderField()
+  sortOrder?: RecurrenceListSort['sortOrder'];
+
   @ApiPropertyOptional({
     enum: RecurrenceState,
     description:

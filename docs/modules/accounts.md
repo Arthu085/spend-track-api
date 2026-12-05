@@ -98,6 +98,15 @@ per-user lock, which transaction writes also take. Inactive accounts stay listab
 defaults to `ACTIVE`, and puts the default account first, then orders by name. The dashboard reads
 every active account through `findAllByOwner`, which is not paginated.
 
+## Listing order
+
+`GET /accounts` accepts optional `sortBy` (`name`, `type`, `openingBalance`, `status`) and
+`sortOrder` (`ASC`, `DESC`). An explicit field defaults to ascending order; a direction without a
+field leaves the default order (default account first, then name) unchanged. Explicit sorting uses
+internal id descending to break ties before pagination. Sorting uses stored values rather than
+translated labels; the computed current balance is not sortable. Invalid or repeated sorting
+parameters receive a localized validation error (`400`).
+
 ## Configuration
 
 None.

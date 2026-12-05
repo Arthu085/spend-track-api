@@ -7,7 +7,6 @@ import {
   Translator,
   type Translate,
 } from '@shared/presentation/decorators';
-import { PaginationQueryDto } from '@shared/presentation/dto';
 import type { AuthenticatedUser } from '@shared/presentation/http';
 import { ParseUuidParamPipe } from '@shared/presentation/pipes';
 import { CreateInvestmentMovementUseCase } from '../../application/use-cases/create-investment-movement.use-case';
@@ -16,6 +15,7 @@ import { ListInvestmentMovementsUseCase } from '../../application/use-cases/list
 import { UpdateInvestmentMovementStateUseCase } from '../../application/use-cases/update-investment-movement-state.use-case';
 import { CreateInvestmentMovementDto } from '../dto/input/create-investment-movement.dto';
 import { CreateInvestmentValuationDto } from '../dto/input/create-investment-valuation.dto';
+import { ListInvestmentMovementsQueryDto } from '../dto/input/list-investment-movements-query.dto';
 import { UpdateInvestmentMovementStateDto } from '../dto/input/update-investment-movement-state.dto';
 import { InvestmentMovementResponseDto } from '../dto/output/investment-movement.response';
 
@@ -39,14 +39,14 @@ export class InvestmentMovementsController {
       'List the contributions, withdrawals, and valuations of one of your investments',
     )
     .description(
-      `Newest date first, canceled ones included as history, archived investments included. ${OWNERSHIP_NOTE}`,
+      `Newest date first unless sortBy is set, canceled ones included as history, archived investments included. ${OWNERSHIP_NOTE}`,
     )
     .errorResponse(HttpStatus.NOT_FOUND, 'Investment not found.')
     .paginatedResponse(InvestmentMovementResponseDto)
     .build())
   async findAll(
     @Param('uuid', ParseUuidParamPipe) uuid: string,
-    @Query() query: PaginationQueryDto,
+    @Query() query: ListInvestmentMovementsQueryDto,
     @CurrentActor() actor: AuthenticatedUser,
     @Translator() translate: Translate,
   ): Promise<PaginatedResult<InvestmentMovementResponseDto>> {
@@ -55,6 +55,8 @@ export class InvestmentMovementsController {
       ownerId: actor.id,
       page: query.page,
       limit: query.limit,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return movements.map((movement) =>

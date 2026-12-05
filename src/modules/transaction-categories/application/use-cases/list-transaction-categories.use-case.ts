@@ -4,12 +4,13 @@ import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { TransactionCategoryEntity } from '../../domain/entities/transaction-category.entity';
 import { TransactionCategoryKind } from '../../domain/enums/transaction-category-kind.enum';
 import { TransactionCategoryScope } from '../../domain/enums/transaction-category-scope.enum';
+import type { TransactionCategoryListSort } from '../../domain/repositories/transaction-category-list-sort';
 import {
   TRANSACTION_CATEGORY_REPOSITORY,
   type TransactionCategoryRepository,
 } from '../../domain/repositories/transaction-category.repository';
 
-export interface ListTransactionCategoriesInput {
+export interface ListTransactionCategoriesInput extends TransactionCategoryListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -38,6 +39,7 @@ export class ListTransactionCategoriesUseCase {
           scope: input.scope,
           status: input.status ?? RecordStatus.ACTIVE,
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(items, total, input.page, input.limit);

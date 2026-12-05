@@ -134,6 +134,16 @@ are soft-deleted and stop counting everywhere.
 adds completed withdrawals. Any movement referencing an account, canceled or not, counts as account
 history. The same query with `PLANNED` and an end date gives the dashboard projection.
 
+## Listing order
+
+`GET /investments` accepts optional `sortBy` (`name`, `type`, `status`) and
+`GET /investments/:uuid/movements` accepts `sortBy` (`date`, `type`, `amount`, `state`), both with
+`sortOrder` (`ASC`, `DESC`). An explicit field defaults to ascending order; a direction without a
+field leaves the default order unchanged (investments by name; movements newest date first).
+Explicit sorting uses internal id descending to break ties before pagination. Enum fields sort by
+their stored value rather than translated labels; computed figures (current value, progress) are not
+sortable. Invalid or repeated sorting parameters receive a localized validation error (`400`).
+
 ## Concurrency
 
 Every movement write runs in one database transaction under the per-user account lock
