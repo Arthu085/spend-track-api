@@ -170,6 +170,119 @@ describe('investment repositories (integration)', () => {
     ).resolves.toBeNull();
   });
 
+  it('sorts investments before pagination with the newest one breaking ties', async () => {
+    const ownerId = await insertUser();
+    const reserve = await createInvestment(ownerId, 'Reserve');
+    const japan = await createInvestment(ownerId, 'Japan', InvestmentType.GOAL);
+
+    const stocks = await createInvestment(
+      ownerId,
+      'Stocks',
+      InvestmentType.GOAL,
+    );
+
+    const firstPage = await investments.findAllPaginatedByOwner(
+      ownerId,
+      0,
+      2,
+      {},
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await investments.findAllPaginatedByOwner(
+      ownerId,
+      2,
+      2,
+      {},
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const byType = await investments.findAllPaginatedByOwner(
+      ownerId,
+      0,
+      10,
+      {},
+      { sortBy: 'type', sortOrder: 'DESC' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([stocks.uuid, reserve.uuid, japan.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(byType.items.map(({ uuid }) => uuid)).toEqual([
+      stocks.uuid,
+      japan.uuid,
+      reserve.uuid,
+    ]);
+  });
+
+  it('sorts the movements of an investment before pagination', async () => {
+    const ownerId = await insertUser();
+    const reserve = await createInvestment(ownerId, 'Reserve');
+    const bank = await createAccount(ownerId);
+
+    const small = await transfer(
+      reserve,
+      bank,
+      InvestmentMovementType.CONTRIBUTION,
+      100,
+      '2026-10-05',
+      TransactionState.COMPLETED,
+    );
+
+    const large = await transfer(
+      reserve,
+      bank,
+      InvestmentMovementType.CONTRIBUTION,
+      900,
+      '2026-10-03',
+      TransactionState.COMPLETED,
+    );
+
+    const tiedSmall = await transfer(
+      reserve,
+      bank,
+      InvestmentMovementType.CONTRIBUTION,
+      100,
+      '2026-10-04',
+      TransactionState.PLANNED,
+    );
+
+    const firstPage = await movements.findPaginatedByInvestment(
+      ownerId,
+      reserve.id,
+      0,
+      2,
+      { sortBy: 'amount' },
+    );
+
+    const secondPage = await movements.findPaginatedByInvestment(
+      ownerId,
+      reserve.id,
+      2,
+      2,
+      { sortBy: 'amount' },
+    );
+
+    const byDate = await movements.findPaginatedByInvestment(
+      ownerId,
+      reserve.id,
+      0,
+      10,
+      { sortBy: 'date', sortOrder: 'ASC' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([tiedSmall.uuid, small.uuid, large.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(byDate.items.map(({ uuid }) => uuid)).toEqual([
+      large.uuid,
+      tiedSmall.uuid,
+      small.uuid,
+    ]);
+  });
+
   it('sums completed movements per investment and per account, and planned ones until a date', async () => {
     const ownerId = await insertUser();
     const reserve = await createInvestment(ownerId, 'Reserve');

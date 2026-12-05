@@ -172,9 +172,33 @@ describe('Investment use-cases', () => {
         10,
         10,
         { name: undefined, type: undefined, status: RecordStatus.ACTIVE },
+        { sortBy: undefined, sortOrder: undefined },
       );
       expect(result.total).toBe(4);
       expect(result.items[0].value.current).toBe(0);
+    });
+
+    it('forwards optional sorting to the repository', async () => {
+      const ctx = setup();
+
+      await new ListInvestmentsUseCase(
+        ctx.investmentRepository,
+        ctx.values,
+      ).execute({
+        ownerId: 9,
+        page: 1,
+        limit: 20,
+        sortBy: 'type',
+        sortOrder: 'DESC',
+      });
+
+      expect(ctx.investments.findAllPaginatedByOwner).toHaveBeenCalledWith(
+        9,
+        0,
+        20,
+        expect.objectContaining({ status: RecordStatus.ACTIVE }),
+        { sortBy: 'type', sortOrder: 'DESC' },
+      );
     });
   });
 
@@ -495,13 +519,21 @@ describe('Investment use-cases', () => {
       const result = await new ListInvestmentMovementsUseCase(
         ctx.investmentRepository,
         ctx.movementRepository,
-      ).execute({ investmentUuid: 'x', ownerId: 9, page: 1, limit: 20 });
+      ).execute({
+        investmentUuid: 'x',
+        ownerId: 9,
+        page: 1,
+        limit: 20,
+        sortBy: 'amount',
+        sortOrder: 'DESC',
+      });
 
       expect(ctx.movements.findPaginatedByInvestment).toHaveBeenCalledWith(
         9,
         5,
         0,
         20,
+        { sortBy: 'amount', sortOrder: 'DESC' },
       );
       expect(result.total).toBe(1);
     });
