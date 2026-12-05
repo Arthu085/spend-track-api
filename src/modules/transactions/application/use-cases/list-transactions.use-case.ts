@@ -2,13 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PaginatedResult } from '@shared/application/dto';
 import { normalizeTextFilter } from '@shared/application/filters';
 import { TransactionEntity } from '../../domain/entities/transaction.entity';
+import type { TransactionListSort } from '../../domain/repositories/transaction-list-sort';
 import {
   TRANSACTION_REPOSITORY,
   type TransactionListFilters,
   type TransactionRepository,
 } from '../../domain/repositories/transaction.repository';
 
-export interface ListTransactionsInput extends TransactionListFilters {
+export interface ListTransactionsInput
+  extends TransactionListFilters, TransactionListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -39,6 +41,7 @@ export class ListTransactionsUseCase {
           recurrenceUuid: input.recurrenceUuid,
           description: normalizeTextFilter(input.description),
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(items, total, input.page, input.limit);

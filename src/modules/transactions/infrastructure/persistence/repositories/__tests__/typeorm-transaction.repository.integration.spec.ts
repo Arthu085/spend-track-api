@@ -469,6 +469,66 @@ describe('TypeOrmTransactionRepository (integration)', () => {
     ).resolves.toEqual({ items: [], total: 0 });
   });
 
+  it('sorts the list before pagination with the newest transaction breaking ties', async () => {
+    const f = await fixture();
+    const market = await record(f, { description: 'Market', amount: 5000 });
+    const salary = await income(f, { description: 'Salary', amount: 900000 });
+
+    const moved = await transfer(f, {
+      description: 'Savings',
+      amount: 5000,
+      account: f.wallet,
+      destinationAccount: f.bank,
+    });
+
+    const firstPage = await repository.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      2,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await repository.findAllPaginatedByOwner(
+      f.ownerId,
+      2,
+      2,
+      {},
+      { sortBy: 'amount', sortOrder: 'DESC' },
+    );
+
+    const byCategory = await repository.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      20,
+      {},
+      { sortBy: 'category' },
+    );
+
+    const byAccount = await repository.findAllPaginatedByOwner(
+      f.ownerId,
+      0,
+      20,
+      {},
+      { sortBy: 'account', sortOrder: 'DESC' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([salary.uuid, moved.uuid, market.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(byCategory.items.map(({ uuid }) => uuid)).toEqual([
+      market.uuid,
+      salary.uuid,
+      moved.uuid,
+    ]);
+    expect(byAccount.items.map(({ uuid }) => uuid)).toEqual([
+      moved.uuid,
+      salary.uuid,
+      market.uuid,
+    ]);
+  });
+
   it('locks the transaction row it loads for an update', async () => {
     const f = await fixture();
     const created = await record(f, { state: TransactionState.PLANNED });

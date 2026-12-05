@@ -147,8 +147,29 @@ describe('transactions use-cases', () => {
           categoryUuid: undefined,
           description: 'market',
         },
+        { sortBy: undefined, sortOrder: undefined },
       );
       expect(result).toMatchObject({ total: 21, page: 2, limit: 10 });
+    });
+
+    it('forwards optional sorting to the repository', async () => {
+      const { transactions, transactionPort } = setup();
+
+      await new ListTransactionsUseCase(transactionPort).execute({
+        ownerId: 4,
+        page: 1,
+        limit: 20,
+        sortBy: 'amount',
+        sortOrder: 'DESC',
+      });
+
+      expect(transactions.findAllPaginatedByOwner).toHaveBeenCalledWith(
+        4,
+        0,
+        20,
+        expect.any(Object),
+        { sortBy: 'amount', sortOrder: 'DESC' },
+      );
     });
   });
 

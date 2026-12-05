@@ -44,7 +44,7 @@ export class TransactionsController {
     .tags('transactions')
     .summary("List the authenticated user's transactions")
     .description(
-      `Ordered by date, newest first. from/to are inclusive on date. accountUuid matches the source or the destination account. Canceled transactions are included unless filtered out. ${OWNERSHIP_NOTE}`,
+      `Ordered by date, newest first, unless sortBy is set. from/to are inclusive on date. accountUuid matches the source or the destination account. Canceled transactions are included unless filtered out. ${OWNERSHIP_NOTE}`,
     )
     .paginatedResponse(TransactionResponseDto)
     .build())
@@ -65,6 +65,8 @@ export class TransactionsController {
       categoryUuid: query.categoryUuid,
       recurrenceUuid: query.recurrenceUuid,
       description: query.description,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return transactions.map((transaction) =>
