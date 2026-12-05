@@ -82,6 +82,8 @@ describe('AccountsController', () => {
         limit: 10,
         status: RecordStatus.INACTIVE,
         type: AccountType.CASH,
+        sortBy: 'name',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
@@ -94,6 +96,8 @@ describe('AccountsController', () => {
       name: undefined,
       type: AccountType.CASH,
       status: RecordStatus.INACTIVE,
+      sortBy: 'name',
+      sortOrder: 'DESC',
     });
     expect(result).toMatchObject({ total: 1, page: 2, limit: 10 });
     expect(result.items).toHaveLength(1);

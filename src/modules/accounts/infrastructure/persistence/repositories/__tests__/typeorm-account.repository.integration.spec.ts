@@ -130,6 +130,65 @@ describe('TypeOrmAccountRepository (integration)', () => {
     expect(secondPage.total).toBe(3);
   });
 
+  it('sorts before pagination with the newest account breaking ties', async () => {
+    const ownerId = await insertUser();
+    const wallet = await repository.create(newAccount(ownerId, 'Wallet'));
+    const bank = await repository.create(newAccount(ownerId, 'Bank'));
+
+    const savings = await repository.create(
+      newAccount(ownerId, 'Savings', true),
+    );
+
+    const filters = { status: RecordStatus.ACTIVE };
+
+    const firstPage = await repository.findAllPaginatedByOwner(
+      ownerId,
+      0,
+      2,
+      filters,
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const secondPage = await repository.findAllPaginatedByOwner(
+      ownerId,
+      2,
+      2,
+      filters,
+      { sortBy: 'name', sortOrder: 'DESC' },
+    );
+
+    const tied = await repository.findAllPaginatedByOwner(
+      ownerId,
+      0,
+      10,
+      filters,
+      { sortBy: 'type' },
+    );
+
+    const defaults = await repository.findAllPaginatedByOwner(
+      ownerId,
+      0,
+      10,
+      filters,
+      { sortOrder: 'DESC' },
+    );
+
+    expect(
+      [...firstPage.items, ...secondPage.items].map(({ uuid }) => uuid),
+    ).toEqual([wallet.uuid, savings.uuid, bank.uuid]);
+    expect(firstPage.total).toBe(3);
+    expect(tied.items.map(({ uuid }) => uuid)).toEqual([
+      savings.uuid,
+      bank.uuid,
+      wallet.uuid,
+    ]);
+    expect(defaults.items.map(({ uuid }) => uuid)).toEqual([
+      savings.uuid,
+      bank.uuid,
+      wallet.uuid,
+    ]);
+  });
+
   it('allows at most one live default account per user', async () => {
     const ownerId = await insertUser();
     await repository.create(newAccount(ownerId, 'First', true));
