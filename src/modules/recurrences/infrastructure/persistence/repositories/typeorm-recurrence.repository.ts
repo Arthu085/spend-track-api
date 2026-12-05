@@ -7,6 +7,7 @@ import {
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
+import type { RecurrenceListSort } from '../../../domain/repositories/recurrence-list-sort';
 import { RecurrenceEntity } from '../../../domain/entities/recurrence.entity';
 import { RecurrenceState } from '../../../domain/enums/recurrence-state.enum';
 import type {
@@ -22,6 +23,13 @@ interface RecurrenceKeyRow {
   uuid: string;
   ownerId: number;
 }
+
+const RECURRENCE_SORT_COLUMNS = {
+  description: 'recurrence.description',
+  type: 'recurrence.type',
+  amount: 'recurrence.amount',
+  state: 'recurrence.state',
+};
 
 @Injectable()
 export class TypeOrmRecurrenceRepository
@@ -41,12 +49,20 @@ export class TypeOrmRecurrenceRepository
     limit: number,
     today: string,
     filters: RecurrenceListFilters = {},
+    sort?: RecurrenceListSort,
   ): Promise<PaginatedRecurrences> {
     const qb = this.ownerQuery(ownerId)
       .orderBy('recurrence.description', 'ASC')
       .addOrderBy('recurrence.id', 'ASC')
       .skip(offset)
       .take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        RECURRENCE_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('recurrence.id', 'DESC');
+    }
 
     applyExactFilter(qb, 'recurrence.type', 'type', filters.type);
     applyILikeFilter(

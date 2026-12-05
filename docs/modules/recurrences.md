@@ -100,6 +100,17 @@ Pausing, resuming, and ending work as follows:
   November charge, which can still be confirmed, edited, or canceled, and generates nothing from
   December on.
 
+## Listing order
+
+`GET /recurrences` accepts optional `sortBy` (`description`, `type`, `amount`, `state`) and
+`sortOrder` (`ASC`, `DESC`). An explicit field defaults to ascending order; a direction without a
+field leaves the default order (by description) unchanged. Explicit sorting uses internal id
+descending to break ties before pagination. `state` sorts the stored state, so a recurrence whose end
+date has passed sorts with its stored state although responses report it as `ENDED`; enum fields sort
+by stored value rather than translated labels. The computed next occurrence date is not sortable.
+Occurrence lists keep their chronological order and have no sorting parameters. Invalid or repeated
+sorting parameters receive a localized validation error (`400`).
+
 ## Occurrences
 
 - `GET /recurrences/:uuid/occurrences` lists account transactions or card charges of the recurrence

@@ -1,6 +1,7 @@
 import { RecurrenceEntity } from '../entities/recurrence.entity';
 import { RecurrenceState } from '../enums/recurrence-state.enum';
 import { RecurrenceType } from '../enums/recurrence-type.enum';
+import type { RecurrenceListSort } from './recurrence-list-sort';
 
 export const RECURRENCE_REPOSITORY = Symbol('RECURRENCE_REPOSITORY');
 
@@ -27,6 +28,7 @@ export interface RecurrenceRepository {
     limit: number,
     today: string,
     filters?: RecurrenceListFilters,
+    sort?: RecurrenceListSort,
   ): Promise<PaginatedRecurrences>;
   findByUuidForOwner(
     uuid: string,

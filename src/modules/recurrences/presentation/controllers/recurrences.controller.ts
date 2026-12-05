@@ -55,7 +55,9 @@ export class RecurrencesController {
     .successMessage('success.ok')
     .tags('recurrences')
     .summary("List the authenticated user's recurrences")
-    .description(`Ordered by description. ${OWNERSHIP_NOTE}`)
+    .description(
+      `Ordered by description unless sortBy is set. ${OWNERSHIP_NOTE}`,
+    )
     .paginatedResponse(RecurrenceResponseDto)
     .build())
   async findAll(
@@ -70,6 +72,8 @@ export class RecurrencesController {
       state: query.state,
       type: query.type,
       description: query.description,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     const today = financeToday();
