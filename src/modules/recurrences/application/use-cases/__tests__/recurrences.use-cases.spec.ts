@@ -65,6 +65,7 @@ import { ConfirmRecurrenceOccurrenceUseCase } from '../confirm-recurrence-occurr
 import { CreateRecurrenceUseCase } from '../create-recurrence.use-case';
 import { EndRecurrenceUseCase } from '../end-recurrence.use-case';
 import { GenerateDueRecurrenceOccurrencesUseCase } from '../generate-due-recurrence-occurrences.use-case';
+import { ListRecurrencesUseCase } from '../list-recurrences.use-case';
 import { UpdateRecurrenceOccurrenceUseCase } from '../update-recurrence-occurrence.use-case';
 import { UpdateRecurrenceStateUseCase } from '../update-recurrence-state.use-case';
 import { UpdateRecurrenceUseCase } from '../update-recurrence.use-case';
@@ -93,6 +94,9 @@ function setup(stored: RecurrenceEntity | null = buildRecurrence()) {
   const calls: string[] = [];
 
   const recurrences = {
+    findAllPaginatedByOwner: jest
+      .fn()
+      .mockResolvedValue({ items: [], total: 0 }),
     findByUuidForOwner: jest.fn().mockResolvedValue(stored),
     findByUuidForOwnerForUpdate: jest.fn().mockResolvedValue(stored),
     findDueForGeneration: jest.fn().mockResolvedValue([]),
@@ -300,6 +304,32 @@ describe('recurrence use-cases', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  describe('ListRecurrencesUseCase', () => {
+    it('forwards filters and optional sorting to the repository', async () => {
+      const { recurrences } = setup();
+
+      await new ListRecurrencesUseCase(
+        mockOf<RecurrenceRepository>(recurrences),
+      ).execute({
+        ownerId: 4,
+        page: 2,
+        limit: 10,
+        description: ' rent ',
+        sortBy: 'amount',
+        sortOrder: 'DESC',
+      });
+
+      expect(recurrences.findAllPaginatedByOwner).toHaveBeenCalledWith(
+        4,
+        10,
+        10,
+        '2026-11-03',
+        { state: undefined, type: undefined, description: 'rent' },
+        { sortBy: 'amount', sortOrder: 'DESC' },
+      );
+    });
   });
 
   describe('CreateRecurrenceUseCase', () => {

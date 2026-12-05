@@ -11,6 +11,7 @@ import {
   applyExactFilter,
   isUniqueViolation,
 } from '@shared/infrastructure/persistence';
+import type { InvestmentMovementListSort } from '../../../domain/repositories/investment-movement-list-sort';
 import { InvestmentMovementEntity } from '../../../domain/entities/investment-movement.entity';
 import { ContributionKind } from '../../../domain/enums/contribution-kind.enum';
 import { InvestmentMovementType } from '../../../domain/enums/investment-movement-type.enum';
@@ -26,6 +27,13 @@ import type {
 import type { InvestmentTotals } from '../../../domain/valuation/investment-value';
 import { InvestmentMovementOrmEntity } from '../entities/investment-movement.orm-entity';
 import { InvestmentMovementMapper } from '../mappers/investment-movement.mapper';
+
+const INVESTMENT_MOVEMENT_SORT_COLUMNS = {
+  date: 'movement.date',
+  type: 'movement.type',
+  amount: 'movement.amount',
+  state: 'movement.state',
+};
 
 interface InvestmentTotalsRow {
   investmentId: number;
@@ -81,16 +89,25 @@ export class TypeOrmInvestmentMovementRepository
     investmentId: number,
     offset: number,
     limit: number,
+    sort?: InvestmentMovementListSort,
   ): Promise<PaginatedInvestmentMovements> {
-    const [rows, total] = await this.movementQuery()
+    const qb = this.movementQuery()
       .where('movement.userId = :ownerId', { ownerId })
       .andWhere('movement.investmentId = :investmentId', { investmentId })
       .andWhere('movement.deletedAt IS NULL')
       .orderBy('movement.date', 'DESC')
       .addOrderBy('movement.id', 'DESC')
       .skip(offset)
-      .take(limit)
-      .getManyAndCount();
+      .take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        INVESTMENT_MOVEMENT_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('movement.id', 'DESC');
+    }
+
+    const [rows, total] = await qb.getManyAndCount();
 
     return {
       items: rows.map((row) => InvestmentMovementMapper.toDomain(row)),

@@ -6,6 +6,7 @@ import {
   applyExactFilter,
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
+import type { AccountListSort } from '../../../domain/repositories/account-list-sort';
 import { AccountEntity } from '../../../domain/entities/account.entity';
 import type {
   AccountListFilters,
@@ -16,6 +17,13 @@ import { AccountOrmEntity } from '../entities/account.orm-entity';
 import { AccountMapper } from '../mappers/account.mapper';
 
 const OWNER_ACCOUNTS_LOCK_NAMESPACE = 672502;
+
+const ACCOUNT_SORT_COLUMNS = {
+  name: 'account.name',
+  type: 'account.type',
+  openingBalance: 'account.openingBalance',
+  status: 'account.status',
+};
 
 @Injectable()
 export class TypeOrmAccountRepository
@@ -43,11 +51,18 @@ export class TypeOrmAccountRepository
     offset: number,
     limit: number,
     filters: AccountListFilters = {},
+    sort?: AccountListSort,
   ): Promise<PaginatedAccounts> {
-    const [rows, total] = await this.ownerListQuery(ownerId, filters)
-      .skip(offset)
-      .take(limit)
-      .getManyAndCount();
+    const qb = this.ownerListQuery(ownerId, filters).skip(offset).take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        ACCOUNT_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('account.id', 'DESC');
+    }
+
+    const [rows, total] = await qb.getManyAndCount();
 
     return { items: rows.map((row) => AccountMapper.toDomain(row)), total };
   }

@@ -4,12 +4,24 @@ import { i18nValidationMessage } from 'nestjs-i18n';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import {
   PaginationQueryDto,
+  SortByField,
+  SortOrderField,
   StatusFilterField,
 } from '@shared/presentation/dto';
 import { TransactionCategoryKind } from '../../../domain/enums/transaction-category-kind.enum';
 import { TransactionCategoryScope } from '../../../domain/enums/transaction-category-scope.enum';
+import {
+  TRANSACTION_CATEGORY_SORT_FIELDS,
+  type TransactionCategoryListSort,
+} from '../../../domain/repositories/transaction-category-list-sort';
 
 export class ListTransactionCategoriesQueryDto extends PaginationQueryDto {
+  @SortByField(TRANSACTION_CATEGORY_SORT_FIELDS)
+  sortBy?: TransactionCategoryListSort['sortBy'];
+
+  @SortOrderField()
+  sortOrder?: TransactionCategoryListSort['sortOrder'];
+
   @ApiPropertyOptional({
     enum: TransactionCategoryKind,
     description: 'Filter by transaction type (exact match).',

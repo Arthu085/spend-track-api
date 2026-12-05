@@ -55,6 +55,16 @@ covers the rules behind them.
 categories use their stored name. Lists are ordered by kind and stored name, so clients sort
 localized names themselves.
 
+## Listing order
+
+`GET /transaction-categories` accepts optional `sortBy` (`name`, `scope`, `status`) and `sortOrder`
+(`ASC`, `DESC`). An explicit field defaults to ascending order; a direction without a field leaves
+the default order (kind, then stored name) unchanged. Explicit sorting uses internal id descending to
+break ties before pagination. `name` sorts the stored (English fallback) name of global categories,
+not the localized response name. `scope` sorts by owner: ascending puts `GLOBAL` categories first,
+descending puts `PERSONAL` ones first. Invalid or repeated sorting parameters receive a localized
+validation error (`400`).
+
 `GlobalTransactionCategoriesSeeder` inserts each missing code and never updates or deletes a row, soft-deleted
 rows included, so a changed definition reaches only fresh databases.
 

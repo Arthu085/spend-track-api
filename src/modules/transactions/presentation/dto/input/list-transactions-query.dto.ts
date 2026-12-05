@@ -4,17 +4,29 @@ import { i18nValidationMessage } from 'nestjs-i18n';
 import {
   DateOnlyField,
   PaginationQueryDto,
+  SortByField,
+  SortOrderField,
   TextFilterField,
   UuidFilterField,
 } from '@shared/presentation/dto';
 import { TransactionState } from '../../../domain/enums/transaction-state.enum';
 import { TransactionType } from '../../../domain/enums/transaction-type.enum';
 import {
+  TRANSACTION_SORT_FIELDS,
+  type TransactionListSort,
+} from '../../../domain/repositories/transaction-list-sort';
+import {
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   isProvided,
 } from './transaction-fields';
 
 export class ListTransactionsQueryDto extends PaginationQueryDto {
+  @SortByField(TRANSACTION_SORT_FIELDS)
+  sortBy?: TransactionListSort['sortBy'];
+
+  @SortOrderField()
+  sortOrder?: TransactionListSort['sortOrder'];
+
   @ValidateIf(isProvided)
   @DateOnlyField({ example: '2026-10-01', required: false })
   from?: string;

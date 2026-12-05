@@ -2,6 +2,7 @@ import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { TransactionCategoryEntity } from '../entities/transaction-category.entity';
 import { TransactionCategoryKind } from '../enums/transaction-category-kind.enum';
 import { TransactionCategoryScope } from '../enums/transaction-category-scope.enum';
+import type { TransactionCategoryListSort } from './transaction-category-list-sort';
 
 export const TRANSACTION_CATEGORY_REPOSITORY = Symbol(
   'TRANSACTION_CATEGORY_REPOSITORY',
@@ -24,6 +25,7 @@ export interface TransactionCategoryRepository {
     offset: number,
     limit: number,
     filters?: TransactionCategoryListFilters,
+    sort?: TransactionCategoryListSort,
   ): Promise<PaginatedTransactionCategories>;
   findVisibleByUuid(
     uuid: string,

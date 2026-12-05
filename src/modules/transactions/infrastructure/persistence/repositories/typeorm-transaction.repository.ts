@@ -11,6 +11,7 @@ import {
   applyExactFilter,
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
+import type { TransactionListSort } from '../../../domain/repositories/transaction-list-sort';
 import { TransactionEntity } from '../../../domain/entities/transaction.entity';
 import { TransactionState } from '../../../domain/enums/transaction-state.enum';
 import { TransactionType } from '../../../domain/enums/transaction-type.enum';
@@ -26,6 +27,16 @@ import type {
 } from '../../../domain/repositories/transaction.repository';
 import { TransactionOrmEntity } from '../entities/transaction.orm-entity';
 import { TransactionMapper } from '../mappers/transaction.mapper';
+
+const TRANSACTION_SORT_COLUMNS = {
+  date: 'transaction.date',
+  description: 'transaction.description',
+  type: 'transaction.type',
+  category: 'category.name',
+  account: 'account.name',
+  state: 'transaction.state',
+  amount: 'transaction.amount',
+};
 
 interface AccountTotalRow {
   accountId: number;
@@ -63,12 +74,20 @@ export class TypeOrmTransactionRepository
     offset: number,
     limit: number,
     filters: TransactionListFilters = {},
+    sort?: TransactionListSort,
   ): Promise<PaginatedTransactions> {
     const qb = this.ownerQuery(ownerId)
       .orderBy('transaction.date', 'DESC')
       .addOrderBy('transaction.id', 'DESC')
       .skip(offset)
       .take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        TRANSACTION_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('transaction.id', 'DESC');
+    }
 
     if (filters.from) {
       qb.andWhere('transaction.date >= :from', { from: filters.from });

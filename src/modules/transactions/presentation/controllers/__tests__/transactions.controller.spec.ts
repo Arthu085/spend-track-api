@@ -122,6 +122,8 @@ describe('TransactionsController', () => {
         from: '2026-10-01',
         to: '2026-10-31',
         accountUuid: 'savings',
+        sortBy: 'category',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
@@ -135,6 +137,8 @@ describe('TransactionsController', () => {
         from: '2026-10-01',
         to: '2026-10-31',
         accountUuid: 'savings',
+        sortBy: 'category',
+        sortOrder: 'DESC',
       }),
     );
     expect(result.items[0]).toMatchObject({

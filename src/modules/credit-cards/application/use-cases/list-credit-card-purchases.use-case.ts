@@ -2,13 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PaginatedResult } from '@shared/application/dto';
 import { normalizeTextFilter } from '@shared/application/filters';
 import { CreditCardPurchaseEntity } from '../../domain/entities/credit-card-purchase.entity';
+import type { CreditCardPurchaseListSort } from '../../domain/repositories/credit-card-purchase-list-sort';
 import {
   CREDIT_CARD_PURCHASE_REPOSITORY,
   type CreditCardPurchaseListFilters,
   type CreditCardPurchaseRepository,
 } from '../../domain/repositories/credit-card-purchase.repository';
 
-export interface ListCreditCardPurchasesInput extends CreditCardPurchaseListFilters {
+export interface ListCreditCardPurchasesInput
+  extends CreditCardPurchaseListFilters, CreditCardPurchaseListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -36,6 +38,7 @@ export class ListCreditCardPurchasesUseCase {
           to: input.to,
           description: normalizeTextFilter(input.description),
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(items, total, input.page, input.limit);

@@ -6,6 +6,7 @@ import { InvestmentMovementEntity } from '../entities/investment-movement.entity
 import { ContributionKind } from '../enums/contribution-kind.enum';
 import { InvestmentMovementType } from '../enums/investment-movement-type.enum';
 import type { InvestmentTotals } from '../valuation/investment-value';
+import type { InvestmentMovementListSort } from './investment-movement-list-sort';
 
 export const INVESTMENT_MOVEMENT_REPOSITORY = Symbol(
   'INVESTMENT_MOVEMENT_REPOSITORY',
@@ -44,6 +45,7 @@ export interface InvestmentMovementRepository {
     investmentId: number,
     offset: number,
     limit: number,
+    sort?: InvestmentMovementListSort,
   ): Promise<PaginatedInvestmentMovements>;
   findByUuidForInvestment(
     uuid: string,

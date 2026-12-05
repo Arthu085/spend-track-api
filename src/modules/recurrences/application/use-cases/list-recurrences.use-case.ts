@@ -3,13 +3,15 @@ import { PaginatedResult } from '@shared/application/dto';
 import { normalizeTextFilter } from '@shared/application/filters';
 import { financeToday } from '@shared/domain/calendar';
 import { RecurrenceEntity } from '../../domain/entities/recurrence.entity';
+import type { RecurrenceListSort } from '../../domain/repositories/recurrence-list-sort';
 import {
   RECURRENCE_REPOSITORY,
   type RecurrenceListFilters,
   type RecurrenceRepository,
 } from '../../domain/repositories/recurrence.repository';
 
-export interface ListRecurrencesInput extends RecurrenceListFilters {
+export interface ListRecurrencesInput
+  extends RecurrenceListFilters, RecurrenceListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -36,6 +38,7 @@ export class ListRecurrencesUseCase {
           type: input.type,
           description: normalizeTextFilter(input.description),
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(items, total, input.page, input.limit);

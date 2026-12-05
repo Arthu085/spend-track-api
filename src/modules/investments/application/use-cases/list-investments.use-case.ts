@@ -3,6 +3,7 @@ import { PaginatedResult } from '@shared/application/dto';
 import { normalizeTextFilter } from '@shared/application/filters';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { InvestmentType } from '../../domain/enums/investment-type.enum';
+import type { InvestmentListSort } from '../../domain/repositories/investment-list-sort';
 import {
   INVESTMENT_REPOSITORY,
   type InvestmentRepository,
@@ -12,7 +13,7 @@ import {
   type InvestmentWithValue,
 } from '../services/investment-values';
 
-export interface ListInvestmentsInput {
+export interface ListInvestmentsInput extends InvestmentListSort {
   ownerId: number;
   page: number;
   limit: number;
@@ -42,6 +43,7 @@ export class ListInvestmentsUseCase {
           type: input.type,
           status: input.status ?? RecordStatus.ACTIVE,
         },
+        { sortBy: input.sortBy, sortOrder: input.sortOrder },
       );
 
     return PaginatedResult.of(

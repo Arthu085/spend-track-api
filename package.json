@@ -1,6 +1,6 @@
 {
   "name": "spend-track-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "REST API for Spend Track, a personal financial organization system.",
   "author": "",
   "private": true,

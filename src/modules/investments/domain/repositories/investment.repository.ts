@@ -1,6 +1,7 @@
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { InvestmentEntity } from '../entities/investment.entity';
 import { InvestmentType } from '../enums/investment-type.enum';
+import type { InvestmentListSort } from './investment-list-sort';
 
 export const INVESTMENT_REPOSITORY = Symbol('INVESTMENT_REPOSITORY');
 
@@ -21,6 +22,7 @@ export interface InvestmentRepository {
     offset: number,
     limit: number,
     filters?: InvestmentListFilters,
+    sort?: InvestmentListSort,
   ): Promise<PaginatedInvestments>;
   findAllByOwner(
     ownerId: number,

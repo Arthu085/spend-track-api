@@ -1,6 +1,7 @@
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { AccountEntity } from '../entities/account.entity';
 import { AccountType } from '../enums/account-type.enum';
+import type { AccountListSort } from './account-list-sort';
 
 export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');
 
@@ -25,6 +26,7 @@ export interface AccountRepository {
     offset: number,
     limit: number,
     filters?: AccountListFilters,
+    sort?: AccountListSort,
   ): Promise<PaginatedAccounts>;
   findByUuidForOwner(
     uuid: string,

@@ -94,9 +94,30 @@ describe('accounts use-cases', () => {
         40,
         20,
         { name: 'bank', type: undefined, status: RecordStatus.ACTIVE },
+        { sortBy: undefined, sortOrder: undefined },
       );
       expect(result).toMatchObject({ total: 41, page: 3, limit: 20 });
       expect(result.items).toHaveLength(1);
+    });
+
+    it('forwards optional sorting alongside filters and pagination', async () => {
+      const { repository, port } = buildRepository();
+
+      await new ListAccountsUseCase(port, emptyLedger).execute({
+        ownerId: 4,
+        page: 2,
+        limit: 10,
+        sortBy: 'openingBalance',
+        sortOrder: 'DESC',
+      });
+
+      expect(repository.findAllPaginatedByOwner).toHaveBeenCalledWith(
+        4,
+        10,
+        10,
+        expect.objectContaining({ status: RecordStatus.ACTIVE }),
+        { sortBy: 'openingBalance', sortOrder: 'DESC' },
+      );
     });
 
     it('reports each account with its completed ledger movements', async () => {

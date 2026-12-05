@@ -41,7 +41,7 @@ export class AccountsController {
     .tags('accounts')
     .summary("List the authenticated user's accounts")
     .description(
-      `Defaults to ACTIVE accounts; the default account comes first, then by name. ${OWNERSHIP_NOTE}`,
+      `Defaults to ACTIVE accounts; unless sortBy is set, the default account comes first, then by name. ${OWNERSHIP_NOTE}`,
     )
     .paginatedResponse(AccountResponseDto)
     .build())
@@ -57,6 +57,8 @@ export class AccountsController {
       name: query.name,
       type: query.type,
       status: query.status,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return accounts.map((account) =>

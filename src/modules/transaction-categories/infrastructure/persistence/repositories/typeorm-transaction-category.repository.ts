@@ -5,6 +5,7 @@ import {
   BaseTransactionalRepository,
   applyExactFilter,
 } from '@shared/infrastructure/persistence';
+import type { TransactionCategoryListSort } from '../../../domain/repositories/transaction-category-list-sort';
 import { TransactionCategoryEntity } from '../../../domain/entities/transaction-category.entity';
 import { TransactionCategoryScope } from '../../../domain/enums/transaction-category-scope.enum';
 import type {
@@ -14,6 +15,12 @@ import type {
 } from '../../../domain/repositories/transaction-category.repository';
 import { TransactionCategoryOrmEntity } from '../entities/transaction-category.orm-entity';
 import { TransactionCategoryMapper } from '../mappers/transaction-category.mapper';
+
+const TRANSACTION_CATEGORY_SORT_COLUMNS = {
+  name: 'category.name',
+  scope: 'category.userId',
+  status: 'category.status',
+};
 
 @Injectable()
 export class TypeOrmTransactionCategoryRepository
@@ -32,6 +39,7 @@ export class TypeOrmTransactionCategoryRepository
     offset: number,
     limit: number,
     filters: TransactionCategoryListFilters = {},
+    sort?: TransactionCategoryListSort,
   ): Promise<PaginatedTransactionCategories> {
     const qb = this.repository
       .createQueryBuilder('category')
@@ -53,6 +61,16 @@ export class TypeOrmTransactionCategoryRepository
             .orWhere('category.userId = :ownerId', { ownerId }),
         ),
       );
+    }
+
+    if (sort?.sortBy) {
+      const sortOrder = sort.sortOrder ?? 'ASC';
+
+      qb.orderBy(
+        TRANSACTION_CATEGORY_SORT_COLUMNS[sort.sortBy],
+        sortOrder,
+        sortOrder === 'ASC' ? 'NULLS FIRST' : 'NULLS LAST',
+      ).addOrderBy('category.id', 'DESC');
     }
 
     applyExactFilter(qb, 'category.kind', 'kind', filters.kind);

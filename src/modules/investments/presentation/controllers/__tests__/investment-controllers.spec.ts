@@ -5,7 +5,6 @@ import { PaginatedResult } from '@shared/application/dto';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { PendingOperationsDecision } from '@shared/domain/pending-operations';
 import type { Translate } from '@shared/presentation/decorators';
-import { PaginationQueryDto } from '@shared/presentation/dto';
 import type { AuthenticatedUser } from '@shared/presentation/http';
 import { buildAccount } from '@test/support/builders/account.builder';
 import {
@@ -29,6 +28,8 @@ import { InvestmentType } from '../../../domain/enums/investment-type.enum';
 import { CreateInvestmentMovementDto } from '../../dto/input/create-investment-movement.dto';
 import { CreateInvestmentValuationDto } from '../../dto/input/create-investment-valuation.dto';
 import { CreateInvestmentDto } from '../../dto/input/create-investment.dto';
+import { ListInvestmentMovementsQueryDto } from '../../dto/input/list-investment-movements-query.dto';
+import { ListInvestmentsQueryDto } from '../../dto/input/list-investments-query.dto';
 import { UpdateInvestmentStatusDto } from '../../dto/input/update-investment-status.dto';
 import { UpdateInvestmentDto } from '../../dto/input/update-investment.dto';
 import { InvestmentMovementsController } from '../investment-movements.controller';
@@ -68,12 +69,12 @@ describe('InvestmentsController', () => {
     .fn()
     .mockResolvedValue({ count: 2, total: 150000 });
 
+  const listExecute = jest
+    .fn()
+    .mockResolvedValue(PaginatedResult.of([withValue], 1, 1, 20));
+
   const controller = new InvestmentsController(
-    mockOf<ListInvestmentsUseCase>({
-      execute: jest
-        .fn()
-        .mockResolvedValue(PaginatedResult.of([withValue], 1, 1, 20)),
-    }),
+    mockOf<ListInvestmentsUseCase>({ execute: listExecute }),
     mockOf<GetInvestmentUseCase>({ execute }),
     mockOf<GetInvestmentPendingOperationsUseCase>({
       execute: pendingOperationsExecute,
@@ -144,15 +145,24 @@ describe('InvestmentsController', () => {
 
   it('lists the caller investments with the query filters', async () => {
     const result = await controller.findAll(
-      Object.assign(new PaginationQueryDto(), {
+      Object.assign(new ListInvestmentsQueryDto(), {
         page: 1,
         limit: 20,
         type: InvestmentType.GOAL,
+        sortBy: 'name',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
     );
 
+    expect(listExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: InvestmentType.GOAL,
+        sortBy: 'name',
+        sortOrder: 'DESC',
+      }),
+    );
     expect(result.items[0].currentValue).toBe('2500.50');
   });
 
@@ -244,9 +254,11 @@ describe('InvestmentMovementsController', () => {
 
   const execute = jest.fn().mockResolvedValue(movement);
 
+  const listExecute = jest.fn();
+
   const controller = new InvestmentMovementsController(
     mockOf<ListInvestmentMovementsUseCase>({
-      execute: jest.fn().mockResolvedValue(
+      execute: listExecute.mockResolvedValue(
         PaginatedResult.of(
           [
             movement,
@@ -272,11 +284,23 @@ describe('InvestmentMovementsController', () => {
   it('serializes movements with signed valuation amounts and no account', async () => {
     const result = await controller.findAll(
       'uuid',
-      Object.assign(new PaginationQueryDto(), { page: 1, limit: 20 }),
+      Object.assign(new ListInvestmentMovementsQueryDto(), {
+        page: 1,
+        limit: 20,
+        sortBy: 'date',
+        sortOrder: 'ASC',
+      }),
       actor,
       translate,
     );
 
+    expect(listExecute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        investmentUuid: 'uuid',
+        sortBy: 'date',
+        sortOrder: 'ASC',
+      }),
+    );
     expect(result.items[0]).toMatchObject({
       type: InvestmentMovementType.CONTRIBUTION,
       typeLabel: 't:investments.movement_type.contribution',

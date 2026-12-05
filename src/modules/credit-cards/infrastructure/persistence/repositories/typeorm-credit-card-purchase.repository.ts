@@ -12,6 +12,7 @@ import {
   applyExactFilter,
   applyILikeFilter,
 } from '@shared/infrastructure/persistence';
+import type { CreditCardPurchaseListSort } from '../../../domain/repositories/credit-card-purchase-list-sort';
 import { CreditCardPurchaseEntity } from '../../../domain/entities/credit-card-purchase.entity';
 import type {
   CategorySpendingTotal,
@@ -24,6 +25,14 @@ import { CreditCardInstallmentOrmEntity } from '../entities/credit-card-installm
 import { CreditCardPurchaseOrmEntity } from '../entities/credit-card-purchase.orm-entity';
 import { CreditCardRefundOrmEntity } from '../entities/credit-card-refund.orm-entity';
 import { CreditCardPurchaseMapper } from '../mappers/credit-card-purchase.mapper';
+
+const CREDIT_CARD_PURCHASE_SORT_COLUMNS = {
+  purchaseDate: 'purchase.purchaseDate',
+  description: 'purchase.description',
+  card: 'card.name',
+  category: 'category.name',
+  amount: 'purchase.amount',
+};
 
 interface CategoryTotalRow {
   categoryId: number;
@@ -47,12 +56,20 @@ export class TypeOrmCreditCardPurchaseRepository
     offset: number,
     limit: number,
     filters: CreditCardPurchaseListFilters = {},
+    sort?: CreditCardPurchaseListSort,
   ): Promise<PaginatedCreditCardPurchases> {
     const qb = this.ownerQuery(ownerId)
       .orderBy('purchase.purchaseDate', 'DESC')
       .addOrderBy('purchase.id', 'DESC')
       .skip(offset)
       .take(limit);
+
+    if (sort?.sortBy) {
+      qb.orderBy(
+        CREDIT_CARD_PURCHASE_SORT_COLUMNS[sort.sortBy],
+        sort.sortOrder ?? 'ASC',
+      ).addOrderBy('purchase.id', 'DESC');
+    }
 
     if (filters.from) {
       qb.andWhere('purchase.purchaseDate >= :from', { from: filters.from });

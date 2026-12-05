@@ -112,7 +112,7 @@ describe('RecurrencesController', () => {
   });
 
   it('serializes a card recurrence whose end date passed as ENDED', async () => {
-    const { controller } = build(
+    const { controller, use } = build(
       buildRecurrence({
         account: null,
         creditCard: buildCreditCard(),
@@ -121,9 +121,16 @@ describe('RecurrencesController', () => {
     );
 
     const page = await controller.findAll(
-      new ListRecurrencesQueryDto(),
+      Object.assign(new ListRecurrencesQueryDto(), {
+        sortBy: 'amount',
+        sortOrder: 'DESC',
+      }),
       actor,
       translate,
+    );
+
+    expect(use.list.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ sortBy: 'amount', sortOrder: 'DESC' }),
     );
 
     expect(page.items[0]).toMatchObject({

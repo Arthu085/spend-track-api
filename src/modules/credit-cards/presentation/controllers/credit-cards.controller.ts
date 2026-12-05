@@ -50,7 +50,7 @@ export class CreditCardsController {
     .tags('credit-cards')
     .summary("List the authenticated user's credit cards")
     .description(
-      `Defaults to ACTIVE cards; the default card comes first, then by name. ${OWNERSHIP_NOTE}`,
+      `Defaults to ACTIVE cards; unless sortBy is set, the default card comes first, then by name. ${OWNERSHIP_NOTE}`,
     )
     .paginatedResponse(CreditCardResponseDto)
     .build())
@@ -65,6 +65,8 @@ export class CreditCardsController {
       limit: query.limit,
       name: query.name,
       status: query.status,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
     });
 
     return cards.map((card) =>

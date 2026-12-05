@@ -77,6 +77,8 @@ describe('TransactionCategoriesController', () => {
     } = await controller.findAll(
       Object.assign(new ListTransactionCategoriesQueryDto(), {
         kind: TransactionCategoryKind.EXPENSE,
+        sortBy: 'name',
+        sortOrder: 'DESC',
       }),
       actor,
       translate,
@@ -89,6 +91,8 @@ describe('TransactionCategoriesController', () => {
       kind: TransactionCategoryKind.EXPENSE,
       scope: undefined,
       status: undefined,
+      sortBy: 'name',
+      sortOrder: 'DESC',
     });
     expect(global).toMatchObject({
       name: 'Alimentação',

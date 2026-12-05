@@ -117,12 +117,35 @@ describe('credit card use-cases', () => {
       statementsPort,
     ).execute({ ownerId: 1, page: 2, limit: 10, name: '  visa ' });
 
-    expect(cards.findAllPaginatedByOwner).toHaveBeenCalledWith(1, 10, 10, {
-      name: 'visa',
-      status: RecordStatus.ACTIVE,
-    });
+    expect(cards.findAllPaginatedByOwner).toHaveBeenCalledWith(
+      1,
+      10,
+      10,
+      { name: 'visa', status: RecordStatus.ACTIVE },
+      { sortBy: undefined, sortOrder: undefined },
+    );
     expect(result.total).toBe(3);
     expect(result.items[0].balance).toBe(BALANCE);
+  });
+
+  it('forwards optional card sorting to the repository', async () => {
+    const { cards, cardPort, statementsPort } = setup();
+
+    await new ListCreditCardsUseCase(cardPort, statementsPort).execute({
+      ownerId: 1,
+      page: 1,
+      limit: 20,
+      sortBy: 'creditLimit',
+      sortOrder: 'DESC',
+    });
+
+    expect(cards.findAllPaginatedByOwner).toHaveBeenCalledWith(
+      1,
+      0,
+      20,
+      expect.objectContaining({ status: RecordStatus.ACTIVE }),
+      { sortBy: 'creditLimit', sortOrder: 'DESC' },
+    );
   });
 
   it('gets an active card and rejects an archived or foreign one', async () => {
