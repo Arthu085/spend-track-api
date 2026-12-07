@@ -1,3 +1,4 @@
+import { AvailableBalanceMode } from '../enums/available-balance-mode.enum';
 import { DefaultMonth } from '../enums/default-month.enum';
 import { SpendingPerspective } from '../enums/spending-perspective.enum';
 import type {
@@ -12,6 +13,7 @@ export interface UserPreferences extends UserPreferenceValues {
 export const DEFAULT_USER_PREFERENCES: UserPreferenceValues = {
   spendingPerspective: SpendingPerspective.PURCHASE_DATE,
   defaultMonth: DefaultMonth.CURRENT,
+  availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
   collapsedDashboardCards: [],
 };
 

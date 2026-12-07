@@ -31,6 +31,7 @@ interface TransactionCategoryShape {
 interface PreferencesShape {
   spendingPerspective: string;
   defaultMonth: string;
+  availableBalanceMode: string;
   collapsedDashboardCards: string[];
 }
 
@@ -525,6 +526,7 @@ describe('Financial data ownership (e2e)', () => {
       });
       expect(dataOf<PreferencesShape>(adminPreferences.body)).toMatchObject({
         spendingPerspective: 'PURCHASE_DATE',
+        availableBalanceMode: 'CUMULATIVE',
         collapsedDashboardCards: [],
       });
     });
@@ -606,6 +608,7 @@ describe('Financial data ownership (e2e)', () => {
         actual: '1000.30',
         projected: '1000.30',
         available: '1000.30',
+        carriedOver: '0.00',
       });
 
       const adminDashboard = dataOf<DashboardShape>(

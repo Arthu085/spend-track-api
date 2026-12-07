@@ -16,6 +16,12 @@ import {
   type InvestmentMovementRepository,
 } from '@modules/investments';
 import {
+  USER_PREFERENCES_REPOSITORY,
+  isolatesMonth,
+  resolveUserPreferences,
+  type UserPreferencesRepository,
+} from '@modules/preferences';
+import {
   TRANSACTION_REPOSITORY,
   TransactionState,
   type TransactionRepository,
@@ -25,6 +31,7 @@ import {
   firstDayOf,
   lastDayOf,
   monthOf,
+  shiftMonth,
   type MonthRef,
 } from '@shared/domain/calendar';
 import { sumMoney } from '@shared/domain/money';
@@ -62,6 +69,7 @@ export interface SavingPlan extends SavingPlanFigures {
   actualBalance: number;
   plannedTransactions: number;
   cardObligations: number;
+  carriedOver: number;
   mandatory: {
     planned: number;
     completed: number;
@@ -112,6 +120,8 @@ export class SavingPlans {
     @Inject(RECURRENCE_CARD_CHARGE_REPOSITORY)
     private readonly chargeRepository: RecurrenceCardChargeRepository,
     private readonly creditCardStatements: CreditCardStatements,
+    @Inject(USER_PREFERENCES_REPOSITORY)
+    private readonly preferencesRepository: UserPreferencesRepository,
   ) {}
 
   async forMonth(
@@ -226,6 +236,8 @@ export class SavingPlans {
       accounts.map((account) => [account.id, account.currentBalance]),
     );
 
+    const carriedOver = await this.carriedOver(ownerId, month, today, balances);
+
     return plannables.map(({ recurrence, investment, account, strategy }) => {
       const occurrences = ownPlanned.filter(
         (movement) =>
@@ -240,6 +252,7 @@ export class SavingPlans {
       const actualBalance = balances.get(account.id) ?? 0;
       const plannedTransactionsTotal = plannedTransactions.get(account.id) ?? 0;
       const live = additional.get(recurrence.id) ?? null;
+      const accountCarriedOver = carriedOver.get(account.id) ?? 0;
 
       return {
         ...savingPlanOf({
@@ -249,6 +262,7 @@ export class SavingPlans {
           plannedMovements: plannedMovements.get(account.id) ?? 0,
           ownPlannedMandatory,
           cardObligations,
+          carriedOver: accountCarriedOver,
           monthClosed,
           hasLiveAdditional: live !== null,
         }),
@@ -261,6 +275,7 @@ export class SavingPlans {
         actualBalance,
         plannedTransactions: plannedTransactionsTotal,
         cardObligations,
+        carriedOver: accountCarriedOver,
         mandatory: {
           planned: ownPlannedMandatory,
           completed: completed.get(recurrence.id) ?? 0,
@@ -274,6 +289,57 @@ export class SavingPlans {
         additional: live,
       };
     });
+  }
+
+  private async carriedOver(
+    ownerId: number,
+    month: MonthRef,
+    today: string,
+    balances: ReadonlyMap<number, number>,
+  ): Promise<Map<number, number>> {
+    const { availableBalanceMode } = resolveUserPreferences(
+      await this.preferencesRepository.findByUserId(ownerId),
+    );
+
+    if (!isolatesMonth(availableBalanceMode, month, today)) {
+      return new Map();
+    }
+
+    const previous = shiftMonth(month, -1);
+    const accountIds = [...balances.keys()];
+
+    const plannedFilter = {
+      state: TransactionState.PLANNED,
+      until: lastDayOf(previous),
+    };
+
+    const plannedTransactions =
+      await this.transactionRepository.sumBalanceChanges(
+        ownerId,
+        accountIds,
+        plannedFilter,
+      );
+
+    const plannedMovements = await this.movementRepository.sumAccountChanges(
+      ownerId,
+      accountIds,
+      plannedFilter,
+    );
+
+    const cardObligations = await this.cardObligations(
+      ownerId,
+      firstDayOf(previous),
+    );
+
+    return new Map(
+      accountIds.map((accountId) => [
+        accountId,
+        (balances.get(accountId) ?? 0) +
+          (plannedTransactions.get(accountId) ?? 0) +
+          (plannedMovements.get(accountId) ?? 0) -
+          cardObligations,
+      ]),
+    );
   }
 
   private async cardObligations(

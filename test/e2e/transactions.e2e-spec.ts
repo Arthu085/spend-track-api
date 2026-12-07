@@ -466,6 +466,7 @@ describe('Transactions (e2e)', () => {
       actual: '3750.00',
       projected: '5504.75',
       available: '5504.75',
+      carriedOver: '0.00',
     });
     expect(summary.upcomingCount).toBe(4);
     expect(summary.upcoming[0]).toMatchObject({ overdue: true });

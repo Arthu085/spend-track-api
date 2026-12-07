@@ -99,9 +99,16 @@ export class DashboardBalancesResponseDto {
   @ApiProperty({
     example: '300.00',
     description:
-      'projected minus creditCards.outstanding and creditCards.plannedDue: what is left once the card invoices of the period and earlier ones, and the planned recurring card charges expected on them, are paid. Never depends on the spending perspective.',
+      'projected minus creditCards.outstanding, creditCards.plannedDue, and carriedOver: what is left once the card invoices of the period and earlier ones, and the planned recurring card charges expected on them, are paid. Never depends on the spending perspective.',
   })
   available!: string;
+
+  @ApiProperty({
+    example: '0.00',
+    description:
+      'What earlier months leave for a future period, left out of available when the user prefers the MONTHLY available balance mode: the available balance at the end of the previous month. 0.00 in CUMULATIVE mode and for the current or a past period.',
+  })
+  carriedOver!: string;
 }
 
 export class DashboardCategoryResponseDto {
@@ -751,6 +758,7 @@ export class DashboardResponseDto {
       actual: formatMoney(summary.balances.actual),
       projected: formatMoney(summary.balances.projected),
       available: formatMoney(summary.balances.available),
+      carriedOver: formatMoney(summary.balances.carriedOver),
     });
     dto.accounts = summary.accounts.map((entry) =>
       DashboardAccountResponseDto.fromDomain(entry, translate),

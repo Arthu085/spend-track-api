@@ -13,6 +13,7 @@ function toStored(orm: UserPreferencesOrmEntity): StoredUserPreferences {
   return {
     spendingPerspective: orm.spendingPerspective,
     defaultMonth: orm.defaultMonth,
+    availableBalanceMode: orm.availableBalanceMode,
     collapsedDashboardCards: orm.collapsedDashboardCards,
     updatedAt: orm.updatedAt,
   };
@@ -45,6 +46,7 @@ export class TypeOrmUserPreferencesRepository
         userId,
         spendingPerspective: values.spendingPerspective,
         defaultMonth: values.defaultMonth,
+        availableBalanceMode: values.availableBalanceMode,
         collapsedDashboardCards: values.collapsedDashboardCards,
         updatedAt: new Date(),
       },

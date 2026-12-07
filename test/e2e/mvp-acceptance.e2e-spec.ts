@@ -22,7 +22,12 @@ interface Amounts {
 }
 
 interface Dashboard {
-  balances: { actual: string; projected: string; available: string };
+  balances: {
+    actual: string;
+    projected: string;
+    available: string;
+    carriedOver: string;
+  };
   accounts: Array<{
     uuid: string;
     actualBalance: string;
@@ -232,7 +237,8 @@ describe('MVP acceptance scenarios (e2e)', () => {
     expect(cents(summary.balances.available)).toBe(
       cents(summary.balances.projected) -
         cents(summary.creditCards.outstanding) -
-        cents(summary.creditCards.plannedDue),
+        cents(summary.creditCards.plannedDue) -
+        cents(summary.balances.carriedOver),
     );
   }
 
@@ -595,6 +601,45 @@ describe('MVP acceptance scenarios (e2e)', () => {
       remaining: '100.00',
       dailyAllowance: '3.22',
     });
+  });
+
+  it('leaves out what earlier months leave when the user isolates each month', async () => {
+    const ledger = await newLedger();
+
+    await expense(ledger, {
+      type: 'INCOME',
+      description: 'Pay',
+      amount: '1000.00',
+      date: '2030-02-10',
+      categoryUuid: ledger.salary,
+    });
+    await expense(ledger, {});
+    await buy(ledger, { purchaseDate: '2030-01-20' });
+
+    const cumulative = await dashboardOf(ledger, 2030, 3);
+
+    expect(cumulative.balances).toEqual({
+      actual: '1500.00',
+      projected: '2400.00',
+      available: '2100.00',
+      carriedOver: '0.00',
+    });
+    expectTotalsToAgree(cumulative);
+
+    await ledger.agent
+      .patch('/api/preferences')
+      .send({ availableBalanceMode: 'MONTHLY' })
+      .expect(200);
+
+    const monthly = await dashboardOf(ledger, 2030, 3);
+
+    expect(monthly.balances).toEqual({
+      actual: '1500.00',
+      projected: '2400.00',
+      available: '-100.00',
+      carriedOver: '2200.00',
+    });
+    expectTotalsToAgree(monthly);
   });
 
   it('reports a negative available balance without suggesting a negative allowance', async () => {
