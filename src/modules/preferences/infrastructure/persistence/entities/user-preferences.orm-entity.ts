@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { BaseTechnicalOrmEntity } from '@shared/infrastructure/persistence/base-technical.orm-entity';
 import { UserOrmEntity } from '@modules/users/infrastructure/persistence/entities/user.orm-entity';
+import { AvailableBalanceMode } from '@modules/preferences/domain/enums/available-balance-mode.enum';
 import { DashboardCard } from '@modules/preferences/domain/enums/dashboard-card.enum';
 import { DefaultMonth } from '@modules/preferences/domain/enums/default-month.enum';
 import { SpendingPerspective } from '@modules/preferences/domain/enums/spending-perspective.enum';
@@ -49,6 +50,17 @@ export class UserPreferencesOrmEntity extends BaseTechnicalOrmEntity {
     comment: 'Month the dashboard opens on: the current or the next one.',
   })
   defaultMonth!: DefaultMonth;
+
+  @Column({
+    name: 'available_balance_mode',
+    type: 'enum',
+    enum: AvailableBalanceMode,
+    nullable: false,
+    default: AvailableBalanceMode.CUMULATIVE,
+    comment:
+      'Whether a future month available balance carries what earlier months leave or covers only that month.',
+  })
+  availableBalanceMode!: AvailableBalanceMode;
 
   @Column({
     name: 'collapsed_dashboard_cards',

@@ -6,6 +6,7 @@ import { CoreConfigModule } from '@core/config';
 import { DatabaseModule } from '@core/database';
 import { UserOrmEntity } from '@modules/users/infrastructure/persistence/entities/user.orm-entity';
 import { DashboardCard } from '../../../../domain/enums/dashboard-card.enum';
+import { AvailableBalanceMode } from '../../../../domain/enums/available-balance-mode.enum';
 import { DefaultMonth } from '../../../../domain/enums/default-month.enum';
 import { SpendingPerspective } from '../../../../domain/enums/spending-perspective.enum';
 import { UserPreferencesOrmEntity } from '../../entities/user-preferences.orm-entity';
@@ -66,12 +67,14 @@ describe('TypeOrmUserPreferencesRepository (integration)', () => {
     await repository.save(userId, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
     });
 
     const saved = await repository.save(userId, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [
         DashboardCard.OVERVIEW,
         DashboardCard.CREDIT_CARD_INVOICES,
@@ -81,6 +84,7 @@ describe('TypeOrmUserPreferencesRepository (integration)', () => {
     expect(saved).toMatchObject({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [
         DashboardCard.OVERVIEW,
         DashboardCard.CREDIT_CARD_INVOICES,
@@ -98,6 +102,7 @@ describe('TypeOrmUserPreferencesRepository (integration)', () => {
     await repository.save(first, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.BUDGET],
     });
 
@@ -110,12 +115,14 @@ describe('TypeOrmUserPreferencesRepository (integration)', () => {
     await repository.save(userId, {
       spendingPerspective: SpendingPerspective.PURCHASE_DATE,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.INCOME, DashboardCard.EXPENSES],
     });
 
     await repository.save(userId, {
       spendingPerspective: SpendingPerspective.PURCHASE_DATE,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
     });
 

@@ -5,6 +5,10 @@ import {
   type InvestmentMovementRepository,
 } from '@modules/investments';
 import {
+  AvailableBalanceMode,
+  type UserPreferencesRepository,
+} from '@modules/preferences';
+import {
   TransactionState,
   type TransactionRepository,
 } from '@modules/transactions';
@@ -61,7 +65,11 @@ const mandatory = (date: string, accountOfRow = account) =>
     recurrence: { id: 9, uuid: 'recurrence-uuid' },
   });
 
-function setup(stored = [recurrenceWith()], planned = [mandatory(TODAY)]) {
+function setup(
+  stored = [recurrenceWith()],
+  planned = [mandatory(TODAY)],
+  availableBalanceMode = AvailableBalanceMode.CUMULATIVE,
+) {
   const movements = {
     sumAccountChanges: jest
       .fn()
@@ -95,6 +103,14 @@ function setup(stored = [recurrenceWith()], planned = [mandatory(TODAY)]) {
     }),
   ]);
 
+  const sumBalanceChanges = jest
+    .fn()
+    .mockResolvedValue(new Map([[account.id, -1000]]));
+
+  const findByUserId = jest.fn().mockResolvedValue({
+    availableBalanceMode,
+  });
+
   const service = new SavingPlans(
     mockOf<RecurrenceRepository>({
       findWithSavingStrategyByOwner: jest.fn().mockResolvedValue(stored),
@@ -102,17 +118,20 @@ function setup(stored = [recurrenceWith()], planned = [mandatory(TODAY)]) {
     mockOf<AccountLedger>({
       balanceChanges: jest.fn().mockResolvedValue(new Map()),
     }),
-    mockOf<TransactionRepository>({
-      sumBalanceChanges: jest
-        .fn()
-        .mockResolvedValue(new Map([[account.id, -1000]])),
-    }),
+    mockOf<TransactionRepository>({ sumBalanceChanges }),
     mockOf<InvestmentMovementRepository>(movements),
     mockOf<RecurrenceCardChargeRepository>({ findPlannedDueThrough }),
     mockOf<CreditCardStatements>({ forOwner }),
+    mockOf<UserPreferencesRepository>({ findByUserId }),
   );
 
-  return { service, movements, forOwner, findPlannedDueThrough };
+  return {
+    service,
+    movements,
+    forOwner,
+    findPlannedDueThrough,
+    sumBalanceChanges,
+  };
 }
 
 describe('SavingPlans', () => {
@@ -158,6 +177,55 @@ describe('SavingPlans', () => {
     expect(plan.cardObligations).toBe(500);
     expect(forOwner).not.toHaveBeenCalled();
     expect(findPlannedDueThrough).not.toHaveBeenCalled();
+  });
+
+  it('carries nothing over in the cumulative mode', async () => {
+    const { service } = setup();
+
+    const [plan] = await service.forMonth(1, { year: 2026, month: 12 }, TODAY);
+
+    expect(plan.carriedOver).toBe(0);
+  });
+
+  it('leaves out what earlier months leave on the account for a future month in the monthly mode', async () => {
+    const { service, movements, sumBalanceChanges, findPlannedDueThrough } =
+      setup(undefined, undefined, AvailableBalanceMode.MONTHLY);
+
+    sumBalanceChanges
+      .mockResolvedValueOnce(new Map([[account.id, 300000]]))
+      .mockResolvedValueOnce(new Map([[account.id, 100000]]));
+
+    movements.sumAccountChanges
+      .mockResolvedValueOnce(new Map([[account.id, -140000]]))
+      .mockResolvedValueOnce(new Map([[account.id, -70000]]));
+
+    const [plan] = await service.forMonth(1, { year: 2026, month: 12 }, TODAY);
+
+    expect(sumBalanceChanges).toHaveBeenLastCalledWith(1, [account.id], {
+      state: TransactionState.PLANNED,
+      until: '2026-11-30',
+    });
+    expect(findPlannedDueThrough).toHaveBeenLastCalledWith(1, '2026-11-01', 1);
+    expect(plan).toMatchObject({
+      carriedOver: 167500,
+      balanceBeforeContribution: 100001,
+      suggestedAdditional: 10001,
+    });
+  });
+
+  it('keeps the real balance of the current month in the monthly mode', async () => {
+    const { service } = setup(
+      undefined,
+      undefined,
+      AvailableBalanceMode.MONTHLY,
+    );
+
+    const [plan] = await service.forMonth(1, NOVEMBER, TODAY);
+
+    expect(plan).toMatchObject({
+      carriedOver: 0,
+      balanceBeforeContribution: 136500,
+    });
   });
 
   it('flags overdue occurrences and leaves out those still on a former account', async () => {

@@ -1,5 +1,6 @@
 import { mockOf } from '@test/support/mocks/mock-of';
 import { DashboardCard } from '../../../domain/enums/dashboard-card.enum';
+import { AvailableBalanceMode } from '../../../domain/enums/available-balance-mode.enum';
 import { DefaultMonth } from '../../../domain/enums/default-month.enum';
 import { SpendingPerspective } from '../../../domain/enums/spending-perspective.enum';
 import type { UserPreferencesRepository } from '../../../domain/repositories/user-preferences.repository';
@@ -10,6 +11,7 @@ describe('GetPreferencesUseCase', () => {
     const stored = {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.EXPENSES_BY_CATEGORY],
       updatedAt: new Date(),
     };
@@ -34,6 +36,7 @@ describe('GetPreferencesUseCase', () => {
     await expect(useCase.execute(7)).resolves.toEqual({
       spendingPerspective: SpendingPerspective.PURCHASE_DATE,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
       updatedAt: null,
     });

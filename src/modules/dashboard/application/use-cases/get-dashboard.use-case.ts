@@ -34,6 +34,7 @@ import {
   DefaultMonth,
   SpendingPerspective,
   USER_PREFERENCES_REPOSITORY,
+  isolatesMonth,
   resolveUserPreferences,
   type UserPreferencesRepository,
 } from '@modules/preferences';
@@ -54,7 +55,7 @@ import {
   type TransactionEntity,
   type TransactionRepository,
 } from '@modules/transactions';
-import { financeToday } from '@shared/domain/calendar';
+import { financeToday, firstDayOf, lastDayOf } from '@shared/domain/calendar';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { sumMoney } from '@shared/domain/money';
 import {
@@ -148,7 +149,12 @@ export interface DashboardInvestments {
 export interface DashboardSummary {
   period: MonthPeriod;
   perspective: SpendingPerspective;
-  balances: { actual: number; projected: number; available: number };
+  balances: {
+    actual: number;
+    projected: number;
+    available: number;
+    carriedOver: number;
+  };
   accounts: DashboardAccountBalance[];
   income: DashboardAmounts;
   expenses: DashboardAmounts;
@@ -259,7 +265,7 @@ export class GetDashboardUseCase {
     const range = { from: period.startDate, to: period.endDate };
     const perspective = input.perspective ?? preferences.spendingPerspective;
 
-    const accounts = await this.accountBalances(input.ownerId, period);
+    const accounts = await this.accountBalances(input.ownerId, period.endDate);
 
     const totals = await this.transactionRepository.sumByTypeAndState(
       input.ownerId,
@@ -290,9 +296,11 @@ export class GetDashboardUseCase {
         PLANNED_CHARGES_LIMIT,
       );
 
-    const creditCards = await this.creditCards(
-      input.ownerId,
+    const statements = await this.creditCardStatements.forOwner(input.ownerId);
+
+    const creditCards = this.creditCards(
       period,
+      statements,
       cardSpending,
       plannedCardCharges,
       plannedChargesDue,
@@ -302,8 +310,23 @@ export class GetDashboardUseCase {
       accounts.map((balance) => balance.projectedBalance),
     );
 
+    const carriedOver = isolatesMonth(
+      preferences.availableBalanceMode,
+      period,
+      today,
+    )
+      ? await this.availableAtEndOf(
+          input.ownerId,
+          shiftMonth(period, -1),
+          statements,
+        )
+      : 0;
+
     const available =
-      projected - creditCards.outstanding - creditCards.plannedDue;
+      projected -
+      creditCards.outstanding -
+      creditCards.plannedDue -
+      carriedOver;
 
     const expenses = amountsOf([
       ...totals.filter((entry) => entry.type === TransactionType.EXPENSE),
@@ -330,6 +353,7 @@ export class GetDashboardUseCase {
         actual: sumMoney(accounts.map((balance) => balance.actualBalance)),
         projected,
         available,
+        carriedOver,
       },
       accounts,
       income: amountsOf(
@@ -360,9 +384,37 @@ export class GetDashboardUseCase {
     };
   }
 
+  private async availableAtEndOf(
+    ownerId: number,
+    month: MonthRef,
+    statements: readonly InvoiceStatement[],
+  ): Promise<number> {
+    const monthStart = firstDayOf(month);
+
+    const accounts = await this.accountBalances(ownerId, lastDayOf(month));
+
+    const plannedDue = await this.cardChargeRepository.findPlannedDueThrough(
+      ownerId,
+      monthStart,
+      1,
+    );
+
+    const outstanding = sumMoney(
+      statementsDueInMonth(statements, monthStart).map(
+        ({ outstanding: due }) => due,
+      ),
+    );
+
+    return (
+      sumMoney(accounts.map((balance) => balance.projectedBalance)) -
+      outstanding -
+      plannedDue.total
+    );
+  }
+
   private async accountBalances(
     ownerId: number,
-    period: MonthPeriod,
+    until: string,
   ): Promise<DashboardAccountBalance[]> {
     const accounts = await withCurrentBalances(
       this.accountLedger,
@@ -378,10 +430,7 @@ export class GetDashboardUseCase {
 
     const accountIds = accounts.map((account) => account.id);
 
-    const plannedFilter = {
-      state: TransactionState.PLANNED,
-      until: period.endDate,
-    };
+    const plannedFilter = { state: TransactionState.PLANNED, until };
 
     const planned = await this.transactionRepository.sumBalanceChanges(
       ownerId,
@@ -486,15 +535,13 @@ export class GetDashboardUseCase {
     };
   }
 
-  private async creditCards(
-    ownerId: number,
+  private creditCards(
     period: MonthPeriod,
+    statements: readonly InvoiceStatement[],
     spending: readonly CategorySpendingTotal[],
     planned: readonly PlannedCardChargeTotal[],
     plannedDue: PlannedCardChargesDue,
-  ): Promise<DashboardCreditCards> {
-    const statements = await this.creditCardStatements.forOwner(ownerId);
-
+  ): DashboardCreditCards {
     const invoices = statementsDueInMonth(statements, period.startDate);
 
     return {

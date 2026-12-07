@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AccountsModule } from '@modules/accounts/accounts.module';
 import { CreditCardsModule } from '@modules/credit-cards/credit-cards.module';
 import { InvestmentsModule } from '@modules/investments/investments.module';
+import { PreferencesModule } from '@modules/preferences/preferences.module';
 import { TransactionCategoriesModule } from '@modules/transaction-categories/transaction-categories.module';
 import { TransactionsModule } from '@modules/transactions/transactions.module';
 import { RecurrenceCardChargePendingOperations } from './application/services/recurrence-card-charge-pending-operations';
@@ -44,6 +45,7 @@ import { RecurrencesController } from './presentation/controllers/recurrences.co
     AccountsModule,
     CreditCardsModule,
     InvestmentsModule,
+    PreferencesModule,
     TransactionCategoriesModule,
     TransactionsModule,
   ],

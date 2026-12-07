@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayUnique, IsArray, IsEnum, ValidateIf } from 'class-validator';
 import { i18nValidationMessage } from 'nestjs-i18n';
+import { AvailableBalanceMode } from '../../../domain/enums/available-balance-mode.enum';
 import { DashboardCard } from '../../../domain/enums/dashboard-card.enum';
 import { DefaultMonth } from '../../../domain/enums/default-month.enum';
 import { SpendingPerspective } from '../../../domain/enums/spending-perspective.enum';
@@ -21,6 +22,17 @@ export class UpdatePreferencesDto {
     message: i18nValidationMessage('validation.IS_ENUM'),
   })
   defaultMonth?: DefaultMonth;
+
+  @ApiPropertyOptional({
+    enum: AvailableBalanceMode,
+    description:
+      'CUMULATIVE carries into a future month what earlier months leave; MONTHLY gives a future month only its own income, expenses, contributions, and card obligations.',
+  })
+  @ValidateIf(isProvided)
+  @IsEnum(AvailableBalanceMode, {
+    message: i18nValidationMessage('validation.IS_ENUM'),
+  })
+  availableBalanceMode?: AvailableBalanceMode;
 
   @ApiPropertyOptional({
     enum: DashboardCard,
