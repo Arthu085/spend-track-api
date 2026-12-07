@@ -164,9 +164,16 @@ export class SavingPlanResponseDto {
   cardObligations!: string;
 
   @ApiProperty({
+    example: '0.00',
+    description:
+      'What earlier months leave on this account for a future month, left out when the user prefers the MONTHLY available balance mode: actualBalance plus the planned transactions and movements on the account up to the end of the previous month, minus that month cardObligations. 0.00 in CUMULATIVE mode and for the current or a past month.',
+  })
+  carriedOver!: string;
+
+  @ApiProperty({
     example: '1500.00',
     description:
-      'actualBalance + plannedTransactions + otherInvestmentMovements - cardObligations.',
+      'actualBalance + plannedTransactions + otherInvestmentMovements - cardObligations - carriedOver.',
   })
   balanceBeforeContribution!: string;
 
@@ -251,6 +258,7 @@ export class SavingPlanResponseDto {
       plannedTransactions: formatMoney(plan.plannedTransactions),
       otherInvestmentMovements: formatMoney(plan.otherInvestmentMovements),
       cardObligations: formatMoney(plan.cardObligations),
+      carriedOver: formatMoney(plan.carriedOver),
       balanceBeforeContribution: formatMoney(plan.balanceBeforeContribution),
       minimumRetainedBalance: formatMoney(plan.strategy.minimumRetainedBalance),
       distributable: formatMoney(plan.distributable),

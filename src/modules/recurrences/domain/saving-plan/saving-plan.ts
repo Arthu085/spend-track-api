@@ -12,6 +12,7 @@ export interface SavingPlanInput {
   plannedMovements: number;
   ownPlannedMandatory: number;
   cardObligations: number;
+  carriedOver: number;
   monthClosed: boolean;
   hasLiveAdditional: boolean;
 }
@@ -33,7 +34,8 @@ export function savingPlanOf(input: SavingPlanInput): SavingPlanFigures {
     input.actualBalance +
     input.plannedTransactions +
     otherInvestmentMovements -
-    input.cardObligations;
+    input.cardObligations -
+    input.carriedOver;
 
   const distributable =
     balanceBeforeContribution - input.strategy.minimumRetainedBalance;

@@ -1,5 +1,6 @@
 import { mockOf } from '@test/support/mocks/mock-of';
 import { DashboardCard } from '../../../domain/enums/dashboard-card.enum';
+import { AvailableBalanceMode } from '../../../domain/enums/available-balance-mode.enum';
 import { DefaultMonth } from '../../../domain/enums/default-month.enum';
 import { SpendingPerspective } from '../../../domain/enums/spending-perspective.enum';
 import type { UserPreferencesRepository } from '../../../domain/repositories/user-preferences.repository';
@@ -37,6 +38,7 @@ describe('UpdatePreferencesUseCase', () => {
     expect(save).toHaveBeenCalledWith(3, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
     });
   });
@@ -45,6 +47,7 @@ describe('UpdatePreferencesUseCase', () => {
     const { useCase, save } = build({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.BUDGET],
       updatedAt: new Date(),
     });
@@ -54,6 +57,7 @@ describe('UpdatePreferencesUseCase', () => {
     expect(save).toHaveBeenCalledWith(3, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.BUDGET],
     });
   });
@@ -62,6 +66,7 @@ describe('UpdatePreferencesUseCase', () => {
     const { useCase, save } = build({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.OVERVIEW, DashboardCard.BUDGET],
       updatedAt: new Date(),
     });
@@ -77,6 +82,7 @@ describe('UpdatePreferencesUseCase', () => {
     expect(save).toHaveBeenCalledWith(3, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [
         DashboardCard.INCOME,
         DashboardCard.ACCOUNT_BALANCES,
@@ -88,6 +94,7 @@ describe('UpdatePreferencesUseCase', () => {
     const { useCase, save } = build({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [DashboardCard.BUDGET],
       updatedAt: new Date(),
     });
@@ -97,6 +104,7 @@ describe('UpdatePreferencesUseCase', () => {
     expect(save).toHaveBeenCalledWith(3, {
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
     });
   });

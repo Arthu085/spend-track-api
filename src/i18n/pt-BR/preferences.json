@@ -6,5 +6,9 @@
   "default_month": {
     "current": "Mês atual",
     "next": "Próximo mês"
+  },
+  "available_balance_mode": {
+    "cumulative": "Acumulado",
+    "monthly": "Mês isolado"
   }
 }

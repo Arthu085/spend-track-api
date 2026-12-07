@@ -27,9 +27,16 @@ in Swagger; this document covers the rules behind them.
   withdrawal on it, overdue ones from earlier months included, since they are still expected. A transfer between an active and an inactive account applies each side to its
   own account, so only the active side shows.
 - `balances.actual` and `balances.projected` sum the **active** accounts; inactive accounts are
-  excluded. `balances.available` is `projected` minus `creditCards.outstanding` and minus
-  `creditCards.plannedDue`. Both follow the invoice's reference month, so no balance depends on the
-  perspective.
+  excluded. `balances.available` is `projected` minus `creditCards.outstanding`, minus
+  `creditCards.plannedDue`, and minus `balances.carriedOver`. The card figures follow the invoice's
+  reference month, so no balance depends on the perspective.
+- `balances.carriedOver` is `0` unless the user's `availableBalanceMode` is `MONTHLY` and the period
+  is a future month ([`preferences.md`](preferences.md#rules)). Then it is the cumulative available
+  balance at the end of the previous month: the active accounts' projected balance at that date
+  minus the invoices and planned card charges due through that month. Leaving it out gives the
+  month only its own planned transactions, planned movements, invoice, and planned card charges, so
+  a surplus or a deficit of earlier months no longer moves it. `projected` stays cumulative, and
+  `spendingGuidance` follows `available`.
 - `income` and `expenses` cover transactions of that type dated inside the period: `completed` is
   `COMPLETED`, `pending` is `PLANNED`, and `total` is both. Canceled transactions and transfers never
   count; accounts of any status do.

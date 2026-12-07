@@ -38,7 +38,12 @@ describe('DashboardController', () => {
     const execute = jest.fn().mockResolvedValue({
       period: resolveMonthPeriod({ year: 2026, month: 11 }, '2026-10-29'),
       perspective: SpendingPerspective.INVOICE_MONTH,
-      balances: { actual: -5, projected: 100000, available: 70000 },
+      balances: {
+        actual: -5,
+        projected: 100000,
+        available: 70000,
+        carriedOver: 0,
+      },
       accounts: [
         {
           account: buildAccount({ isDefault: true }),
@@ -178,6 +183,7 @@ describe('DashboardController', () => {
       actual: '-0.05',
       projected: '1000.00',
       available: '700.00',
+      carriedOver: '0.00',
     });
     expect(result.investments).toEqual({
       totalValue: '6000.50',

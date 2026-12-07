@@ -12,6 +12,7 @@ const plan = (overrides: Partial<SavingPlanInput> = {}) =>
     plannedMovements: -70000,
     ownPlannedMandatory: 70000,
     cardObligations: 0,
+    carriedOver: 0,
     monthClosed: false,
     hasLiveAdditional: false,
     ...overrides,
@@ -118,5 +119,13 @@ describe('savingPlanOf', () => {
 
   it('can still accept an additional contribution when nothing is suggested', () => {
     expect(plan({ actualBalance: 50000 }).canAcceptAdditional).toBe(true);
+  });
+
+  it('leaves out what earlier months carry over', () => {
+    expect(plan({ carriedOver: 50000 })).toMatchObject({
+      balanceBeforeContribution: 100000,
+      distributable: 80000,
+      suggestedAdditional: 10000,
+    });
   });
 });

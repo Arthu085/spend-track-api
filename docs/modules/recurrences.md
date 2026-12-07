@@ -183,11 +183,17 @@ as `ACTIVE`, whose investment and account are active and not deleted, for a mont
 | `mandatory.planned`         | This recurrence's planned `MANDATORY` rows on its account dated up to `E`, overdue ones included |
 | `otherInvestmentMovements`  | Net planned movements on the account dated up to `E`, with `mandatory.planned` added back        |
 | `cardObligations`           | `creditCards.outstanding + creditCards.plannedDue` of the dashboard for the month                |
-| `balanceBeforeContribution` | `actualBalance + plannedTransactions + otherInvestmentMovements − cardObligations`               |
+| `carriedOver`               | `0`, or in the `MONTHLY` mode for a future month what earlier months leave on the account        |
+| `balanceBeforeContribution` | `actualBalance + plannedTransactions + otherInvestmentMovements − cardObligations − carriedOver` |
 | `distributable`             | `balanceBeforeContribution − minimumRetainedBalance`                                             |
 | `shortfall`                 | `max(mandatory.planned − distributable, 0)`                                                      |
 | `suggestedAdditional`       | `max(distributable − mandatory.planned, 0)` when an additional contribution can be accepted      |
 
+- `carriedOver` follows the owner's `availableBalanceMode`
+  ([`preferences.md`](preferences.md#rules)). In the `MONTHLY` mode, for a month after the current
+  one, it is `actualBalance` plus the planned transactions and movements on the account up to the
+  end of the previous month, minus that month's `cardObligations`, so the surplus is the month's own.
+  It is `0` otherwise.
 - Adding `mandatory.planned` back is the double-count guard: this recurrence's own mandatory rows
   leave the balance, while other investments and its own planned `ADDITIONAL` row still reduce it.
 - A planned row left on a former account, by a `FUTURE` scope that did not reach it, does not draw

@@ -17,6 +17,7 @@ import {
   type InvestmentWithValue,
 } from '@modules/investments';
 import {
+  AvailableBalanceMode,
   DefaultMonth,
   SpendingPerspective,
   type UserPreferencesRepository,
@@ -169,6 +170,7 @@ describe('GetDashboardUseCase', () => {
       actual: 149990,
       projected: 149990,
       available: 149990,
+      carriedOver: 0,
     });
     expect(summary.accounts.map((entry) => entry.actualBalance)).toEqual([
       150010, -20,
@@ -193,6 +195,7 @@ describe('GetDashboardUseCase', () => {
     const { useCase } = build({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
       updatedAt: new Date(),
     });
@@ -211,6 +214,7 @@ describe('GetDashboardUseCase', () => {
     const { useCase } = build({
       spendingPerspective: SpendingPerspective.INVOICE_MONTH,
       defaultMonth: DefaultMonth.NEXT,
+      availableBalanceMode: AvailableBalanceMode.CUMULATIVE,
       collapsedDashboardCards: [],
       updatedAt: new Date(),
     });
@@ -240,6 +244,7 @@ describe('GetDashboardUseCase', () => {
       actual: 0,
       projected: 0,
       available: 0,
+      carriedOver: 0,
     });
     expect(summary.accounts).toEqual([]);
     expect(summary.income).toEqual({ total: 0, completed: 0, pending: 0 });
@@ -289,6 +294,7 @@ describe('GetDashboardUseCase', () => {
       actual: 149980,
       projected: 124980,
       available: 124980,
+      carriedOver: 0,
     });
   });
 
@@ -501,6 +507,93 @@ describe('GetDashboardUseCase', () => {
       actual: 149990,
       projected: 149990,
       available: 115990,
+      carriedOver: 0,
+    });
+  });
+
+  describe('in the monthly available balance mode', () => {
+    const monthly = {
+      spendingPerspective: SpendingPerspective.PURCHASE_DATE,
+      defaultMonth: DefaultMonth.CURRENT,
+      availableBalanceMode: AvailableBalanceMode.MONTHLY,
+      collapsedDashboardCards: [],
+      updatedAt: new Date('2026-10-01T12:00:00Z'),
+    };
+
+    const statement = (referenceMonth: string, outstanding: number) =>
+      buildInvoiceStatement({
+        invoice: buildCreditCardInvoice({
+          uuid: referenceMonth,
+          referenceMonth,
+        }),
+        outstanding,
+      });
+
+    const statements = [
+      statement('2026-10-01', 4000),
+      statement('2026-11-01', 30000),
+      statement('2026-12-01', 10000),
+    ];
+
+    it('leaves out of a future month what earlier months leave', async () => {
+      const sumBalanceChanges = jest
+        .fn()
+        .mockResolvedValueOnce(new Map([[1, 50000]]))
+        .mockResolvedValueOnce(new Map([[1, 20000]]));
+
+      const { useCase, findPlannedDueThrough } = build(
+        monthly,
+        undefined,
+        { sumBalanceChanges },
+        undefined,
+        { statements },
+      );
+
+      findPlannedDueThrough
+        .mockResolvedValueOnce({ items: [], count: 0, total: 3000 })
+        .mockResolvedValueOnce({ items: [], count: 0, total: 1000 });
+
+      const summary = await useCase.execute({
+        ownerId: 8,
+        year: 2026,
+        month: 12,
+      });
+
+      expect(sumBalanceChanges).toHaveBeenLastCalledWith(8, [1, 2], {
+        state: TransactionState.PLANNED,
+        until: '2026-11-30',
+      });
+      expect(findPlannedDueThrough).toHaveBeenLastCalledWith(
+        8,
+        '2026-11-01',
+        1,
+      );
+      expect(summary.balances).toEqual({
+        actual: 149990,
+        projected: 199990,
+        available: 18000,
+        carriedOver: 134990,
+      });
+      expect(summary.spendingGuidance.remaining).toBe(18000);
+    });
+
+    it('keeps the real balance in the current month', async () => {
+      const { useCase } = build(monthly, undefined, {}, undefined, {
+        statements,
+      });
+
+      const summary = await useCase.execute({
+        ownerId: 8,
+        year: 2026,
+        month: 10,
+      });
+
+      expect(summary.balances).toEqual({
+        actual: 149990,
+        projected: 149990,
+        available: 145990,
+        carriedOver: 0,
+      });
     });
   });
 

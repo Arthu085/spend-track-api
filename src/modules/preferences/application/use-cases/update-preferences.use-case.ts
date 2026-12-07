@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { AvailableBalanceMode } from '../../domain/enums/available-balance-mode.enum';
 import { DashboardCard } from '../../domain/enums/dashboard-card.enum';
 import { DefaultMonth } from '../../domain/enums/default-month.enum';
 import { SpendingPerspective } from '../../domain/enums/spending-perspective.enum';
@@ -16,6 +17,7 @@ export interface UpdatePreferencesInput {
   userId: number;
   spendingPerspective?: SpendingPerspective;
   defaultMonth?: DefaultMonth;
+  availableBalanceMode?: AvailableBalanceMode;
   collapsedDashboardCards?: DashboardCard[];
 }
 
@@ -35,6 +37,8 @@ export class UpdatePreferencesUseCase {
       spendingPerspective:
         input.spendingPerspective ?? current.spendingPerspective,
       defaultMonth: input.defaultMonth ?? current.defaultMonth,
+      availableBalanceMode:
+        input.availableBalanceMode ?? current.availableBalanceMode,
       collapsedDashboardCards: orderDashboardCards(
         input.collapsedDashboardCards ?? current.collapsedDashboardCards,
       ),
