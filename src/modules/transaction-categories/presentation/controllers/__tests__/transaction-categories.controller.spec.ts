@@ -7,7 +7,10 @@ import { mockOf } from '@test/support/mocks/mock-of';
 import type { CreateTransactionCategoryUseCase } from '../../../application/use-cases/create-transaction-category.use-case';
 import type { DeleteTransactionCategoryUseCase } from '../../../application/use-cases/delete-transaction-category.use-case';
 import type { GetTransactionCategoryUseCase } from '../../../application/use-cases/get-transaction-category.use-case';
-import type { ListTransactionCategoriesUseCase } from '../../../application/use-cases/list-transaction-categories.use-case';
+import type {
+  ListTransactionCategoriesInput,
+  ListTransactionCategoriesUseCase,
+} from '../../../application/use-cases/list-transaction-categories.use-case';
 import type { UpdateTransactionCategoryStatusUseCase } from '../../../application/use-cases/update-transaction-category-status.use-case';
 import type { UpdateTransactionCategoryUseCase } from '../../../application/use-cases/update-transaction-category.use-case';
 import { TransactionCategoryKind } from '../../../domain/enums/transaction-category-kind.enum';
@@ -77,6 +80,7 @@ describe('TransactionCategoriesController', () => {
     } = await controller.findAll(
       Object.assign(new ListTransactionCategoriesQueryDto(), {
         kind: TransactionCategoryKind.EXPENSE,
+        name: 'ali',
         sortBy: 'name',
         sortOrder: 'DESC',
       }),
@@ -91,8 +95,10 @@ describe('TransactionCategoriesController', () => {
       kind: TransactionCategoryKind.EXPENSE,
       scope: undefined,
       status: undefined,
+      name: 'ali',
       sortBy: 'name',
       sortOrder: 'DESC',
+      localizeName: expect.any(Function) as unknown,
     });
     expect(global).toMatchObject({
       name: 'Alimentação',
@@ -103,6 +109,29 @@ describe('TransactionCategoriesController', () => {
       name: 'Pets',
       scope: TransactionCategoryScope.PERSONAL,
     });
+  });
+
+  it('matches the name filter against the names the response shows', async () => {
+    const execute = jest
+      .fn()
+      .mockResolvedValue(PaginatedResult.of([], 0, 1, 20));
+
+    const controller = buildController({
+      list: mockOf<ListTransactionCategoriesUseCase>({ execute }),
+    });
+
+    await controller.findAll(
+      Object.assign(new ListTransactionCategoriesQueryDto(), { name: 'ali' }),
+      actor,
+      translate,
+    );
+
+    const [{ localizeName }] = execute.mock.calls[0] as [
+      ListTransactionCategoriesInput,
+    ];
+
+    expect(localizeName({ code: 'FOOD', name: 'Food' })).toBe('Alimentação');
+    expect(localizeName({ code: null, name: 'Pets' })).toBe('Pets');
   });
 
   it('falls back to the stored name of an untranslated global category', async () => {

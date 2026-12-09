@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { FINANCE_NAME_MAX_LENGTH } from '@shared/domain/constraints';
 import { ListTransactionCategoriesQueryDto } from '../list-transaction-categories-query.dto';
 
 describe('ListTransactionCategoriesQueryDto sorting', () => {
@@ -28,5 +29,28 @@ describe('ListTransactionCategoriesQueryDto sorting', () => {
 
     expect(errors).toHaveLength(1);
     expect(errors[0].constraints).toHaveProperty('isIn');
+  });
+});
+
+describe('ListTransactionCategoriesQueryDto name filter', () => {
+  it('accepts a name up to the category name length', async () => {
+    expect(
+      await validate(
+        plainToInstance(ListTransactionCategoriesQueryDto, {
+          name: 'a'.repeat(FINANCE_NAME_MAX_LENGTH),
+        }),
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('rejects a name longer than a category name', async () => {
+    const errors = await validate(
+      plainToInstance(ListTransactionCategoriesQueryDto, {
+        name: 'a'.repeat(FINANCE_NAME_MAX_LENGTH + 1),
+      }),
+    );
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].constraints).toHaveProperty('maxLength');
   });
 });

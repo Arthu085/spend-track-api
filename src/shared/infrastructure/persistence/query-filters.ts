@@ -7,6 +7,10 @@ function escapeLikePattern(value: string): string {
   return value.replace(LIKE_SPECIAL_CHARACTERS, '\\$&');
 }
 
+export function containsLikePattern(value: string): string {
+  return `%${escapeLikePattern(value)}%`;
+}
+
 export function applyILikeFilter(
   qb: SelectQueryBuilder<ObjectLiteral>,
   column: string,
@@ -20,7 +24,7 @@ export function applyILikeFilter(
   }
 
   qb.andWhere(`${column} ILIKE :${paramName}`, {
-    [paramName]: `%${escapeLikePattern(normalized)}%`,
+    [paramName]: containsLikePattern(normalized),
   });
 }
 
