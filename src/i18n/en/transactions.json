@@ -18,5 +18,16 @@
     "planned": "Planned",
     "completed": "Completed",
     "canceled": "Canceled"
+  },
+  "report": {
+    "title": "Transaction report",
+    "period": "Period",
+    "date": "Date",
+    "description": "Description",
+    "type": "Type",
+    "category": "Category",
+    "account": "Account",
+    "state": "Status",
+    "amount": "Amount (R$)"
   }
 }

@@ -13,5 +13,14 @@
     "savings": "Savings account",
     "cash": "Cash / wallet",
     "other": "Other"
+  },
+  "report": {
+    "title": "Account report",
+    "name": "Name",
+    "type": "Type",
+    "opening_balance_date": "Opening balance date",
+    "opening_balance": "Opening balance (R$)",
+    "current_balance": "Current balance (R$)",
+    "status": "Status"
   }
 }

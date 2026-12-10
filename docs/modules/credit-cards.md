@@ -156,6 +156,23 @@ computed in memory, so the invoice list has no sorting parameters.
   listed with `canceledAt`, stops counting toward `paid` and the account balance, and cannot be
   canceled again (`CreditCardPaymentAlreadyCanceledError`, `409`).
 
+## Reports
+
+`CreditCardsReportsController` returns two PDFs built on the shared
+[report base](../core.md#pdf-reports). They require no ability, list only the caller's records, and
+follow the common rules of every financial report: `orientation` is `LANDSCAPE` (the default) or
+`PORTRAIT`, `timeZone` (an IANA name) is required, at most 2,001 rows are read, no match and more than
+2,000 are a translated `422` without a PDF, and each client IP may request 10 reports per minute.
+
+- `GET /credit-cards/reports/list` (`GenerateCreditCardsReportUseCase`, audited as
+  `CreditCard.report`) prints the name, closing and due days, limit, outstanding amount, available
+  limit, and status of every active card, by name. `includeInactive=true` adds archived cards.
+- `GET /credit-cards/reports/purchases` (`GenerateCreditCardPurchasesReportUseCase`, audited as
+  `CreditCardPurchase.report`) prints the purchase date, description, card, category, installment
+  count, amount, and refunded amount (`-` without a refund), newest first. `from` and `to`
+  (`YYYY-MM-DD`) are sent together, include both days of `purchaseDate`, and are printed in the
+  subtitle; `cardUuid` and `categoryUuid` match like the list.
+
 ## Historical settlements
 
 A card can hold purchases older than the account that paid them: an account opening on December 1

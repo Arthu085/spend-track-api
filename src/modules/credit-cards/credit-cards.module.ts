@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CoreReportsModule } from '@core/reports';
 import { AccountsModule } from '@modules/accounts/accounts.module';
 import { TransactionCategoriesModule } from '@modules/transaction-categories/transaction-categories.module';
 import { CREDIT_CARD_PENDING_OPERATIONS } from './application/ports/credit-card-pending-operations.port';
@@ -14,6 +15,8 @@ import { CreateCreditCardUseCase } from './application/use-cases/create-credit-c
 import { DeleteCreditCardPurchaseUseCase } from './application/use-cases/delete-credit-card-purchase.use-case';
 import { DeleteCreditCardRefundUseCase } from './application/use-cases/delete-credit-card-refund.use-case';
 import { DeleteCreditCardUseCase } from './application/use-cases/delete-credit-card.use-case';
+import { GenerateCreditCardPurchasesReportUseCase } from './application/use-cases/generate-credit-card-purchases-report.use-case';
+import { GenerateCreditCardsReportUseCase } from './application/use-cases/generate-credit-cards-report.use-case';
 import { GetCreditCardInvoiceUseCase } from './application/use-cases/get-credit-card-invoice.use-case';
 import { GetCreditCardPurchaseUseCase } from './application/use-cases/get-credit-card-purchase.use-case';
 import { GetCreditCardPendingOperationsUseCase } from './application/use-cases/get-credit-card-pending-operations.use-case';
@@ -45,6 +48,7 @@ import { TypeOrmCreditCardRepository } from './infrastructure/persistence/reposi
 import { CreditCardInvoicesController } from './presentation/controllers/credit-card-invoices.controller';
 import { CreditCardPurchasesController } from './presentation/controllers/credit-card-purchases.controller';
 import { CreditCardsController } from './presentation/controllers/credit-cards.controller';
+import { CreditCardsReportsController } from './presentation/controllers/credit-cards-reports.controller';
 
 @Module({
   imports: [
@@ -58,8 +62,10 @@ import { CreditCardsController } from './presentation/controllers/credit-cards.c
     ]),
     AccountsModule,
     TransactionCategoriesModule,
+    CoreReportsModule,
   ],
   controllers: [
+    CreditCardsReportsController,
     CreditCardsController,
     CreditCardInvoicesController,
     CreditCardPurchasesController,
@@ -90,6 +96,7 @@ import { CreditCardsController } from './presentation/controllers/credit-cards.c
       useClass: CreditCardPendingOperationSources,
     },
     ListCreditCardsUseCase,
+    GenerateCreditCardsReportUseCase,
     GetCreditCardUseCase,
     ListCreditCardInvoicesUseCase,
     GetCreditCardPendingOperationsUseCase,
@@ -102,6 +109,7 @@ import { CreditCardsController } from './presentation/controllers/credit-cards.c
     RecordHistoricalSettlementUseCase,
     CancelCreditCardPaymentUseCase,
     ListCreditCardPurchasesUseCase,
+    GenerateCreditCardPurchasesReportUseCase,
     GetCreditCardPurchaseUseCase,
     CreateCreditCardPurchaseUseCase,
     CreateCreditCardRefundUseCase,

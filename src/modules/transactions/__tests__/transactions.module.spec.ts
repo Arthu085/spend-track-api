@@ -16,6 +16,11 @@ describe('TransactionsModule routes', () => {
       ]),
     ).toEqual([
       [
+        'TransactionsReportsController',
+        'GET /transactions/reports/list',
+        false,
+      ],
+      [
         'TransactionConfirmationsController',
         'GET /transactions/pending-confirmations',
         false,

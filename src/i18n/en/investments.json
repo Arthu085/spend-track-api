@@ -25,5 +25,16 @@
     "one_time": "One-time",
     "mandatory": "Mandatory",
     "additional": "Additional"
+  },
+  "report": {
+    "title": "Investment report",
+    "name": "Name",
+    "type": "Type",
+    "contributed": "Contributed (R$)",
+    "withdrawn": "Withdrawn (R$)",
+    "current_value": "Current value (R$)",
+    "target_amount": "Target (R$)",
+    "progress": "Progress",
+    "status": "Status"
   }
 }

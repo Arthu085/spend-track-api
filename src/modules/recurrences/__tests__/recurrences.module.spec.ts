@@ -15,6 +15,7 @@ describe('RecurrencesModule routes', () => {
         isPublic,
       ]),
     ).toEqual([
+      ['RecurrencesReportsController', 'GET /recurrences/reports/list', false],
       [
         'RecurrenceSavingPlansController',
         'GET /recurrences/saving-plans',

@@ -111,6 +111,19 @@ by stored value rather than translated labels. The computed next occurrence date
 Occurrence lists keep their chronological order and have no sorting parameters. Invalid or repeated
 sorting parameters receive a localized validation error (`400`).
 
+## Report
+
+`GET /recurrences/reports/list` (`RecurrencesReportsController`, `GenerateRecurrencesReportUseCase`) returns a PDF built on the shared
+[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+audited as `Recurrence.report`.
+
+- **Content.** Description, translated type and frequency, category, target (account, card, or `account » investment` for a contribution), next occurrence date (`-` unless active), state on today, and amount in reais, negative for expenses.
+- **Filters** combine with AND. Without any, every recurrence is included. `type` and `state` match like the list, so `ENDED` also matches a recurrence whose end date has passed.
+- **Order.** Description, sorted in the use-case with the internal id breaking ties, because the database collation sorts accented letters after `z`.
+- **Common rules.** `orientation` is `LANDSCAPE` (the default) or `PORTRAIT`, and `timeZone` (an IANA
+  name) is required and used for the issue date. The query reads at most 2,001 rows; no match and more
+  than 2,000 are a translated `422` without a PDF. Each client IP may request 10 reports per minute.
+
 ## Occurrences
 
 - `GET /recurrences/:uuid/occurrences` lists account transactions or card charges of the recurrence
