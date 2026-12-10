@@ -2,20 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { formatMoney } from '@shared/domain/money';
 import { translateOrFallback } from '@shared/presentation/http';
+import { investmentTypeLabel } from '../../../application/services/investment-type-label';
 import type { InvestmentWithValue } from '../../../application/services/investment-values';
 import { InvestmentType } from '../../../domain/enums/investment-type.enum';
 import { targetProgress } from '../../../domain/valuation/investment-value';
-
-export function investmentTypeLabel(
-  type: InvestmentType,
-  translate: (key: string) => string,
-): string {
-  return translateOrFallback(
-    translate,
-    `investments.type.${type.toLowerCase()}`,
-    type,
-  );
-}
 
 export class InvestmentProgressResponseDto {
   @ApiProperty({

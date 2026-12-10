@@ -10,6 +10,11 @@ import {
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { formatMoney } from '@shared/domain/money';
 import { translateOrFallback } from '@shared/presentation/http';
+import {
+  recurrenceFrequencyLabel,
+  recurrenceStateLabel,
+  recurrenceTypeLabel,
+} from '../../../application/services/recurrence-labels';
 import { RecurrenceEntity } from '../../../domain/entities/recurrence.entity';
 import { AdditionalContributionStrategy } from '../../../domain/enums/additional-contribution-strategy.enum';
 import { RecurrenceFrequency } from '../../../domain/enums/recurrence-frequency.enum';
@@ -85,19 +90,6 @@ export class SavingStrategyResponseDto {
       ),
     });
   }
-}
-
-function recurrenceTypeLabel(
-  type: RecurrenceType,
-  translate: (key: string) => string,
-): string {
-  return translateOrFallback(
-    translate,
-    type === RecurrenceType.INVESTMENT_CONTRIBUTION
-      ? `recurrences.type.${type.toLowerCase()}`
-      : `transactions.type.${type.toLowerCase()}`,
-    type,
-  );
 }
 
 export class RecurrenceResponseDto {
@@ -218,19 +210,14 @@ export class RecurrenceResponseDto {
     dto.description = recurrence.description;
     dto.amount = formatMoney(recurrence.amount);
     dto.frequency = recurrence.frequency;
-    dto.frequencyLabel = translateOrFallback(
-      translate,
-      `recurrences.frequency.${recurrence.frequency.toLowerCase()}`,
+    dto.frequencyLabel = recurrenceFrequencyLabel(
       recurrence.frequency,
+      translate,
     );
     dto.startDate = recurrence.startDate;
     dto.endDate = recurrence.endDate;
     dto.state = state;
-    dto.stateLabel = translateOrFallback(
-      translate,
-      `recurrences.state.${state.toLowerCase()}`,
-      state,
-    );
+    dto.stateLabel = recurrenceStateLabel(state, translate);
     dto.account = recurrence.account
       ? TransactionAccountResponseDto.fromDomain(recurrence.account)
       : null;

@@ -1,1 +1,1 @@
-export { accountTypeLabel } from './presentation/dto/output/account.response';
+export { accountTypeLabel } from './application/services/account-type-label';
