@@ -41,6 +41,7 @@ describe('UsersModule routes', () => {
         'POST /users/me/change-requests/:uuid/reject',
         false,
       ],
+      ['UsersReportsController', 'GET /users/reports/list', false],
       ['UsersManagementController', 'GET /users', false],
       ['UsersManagementController', 'GET /users/:uuid', false],
       ['UsersManagementController', 'POST /users', false],

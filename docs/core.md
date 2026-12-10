@@ -27,7 +27,7 @@ A request passes through:
 5. **Controller → use-case → ports → repository adapter.**
 6. **`ResponseEnvelopeInterceptor`** wraps the result in `{ data, meta }`, resolves `meta.message`
    from `.successMessage(...)`, and unwraps a `PaginatedResult` into `data` plus
-   `{ total, page, limit }` in `meta`.
+   `{ total, page, limit }` in `meta`. A `StreamableFile` passes through without the envelope.
 7. **`AllExceptionsFilter`** maps `DomainError`s (through `DOMAIN_ERROR_STATUS_MAP`) and
    `HttpException`s to the standard error body, translating messages shaped like i18n keys. Nest's
    own 404 for an unmatched route becomes `errors.route_not_found`, so the message never echoes the
@@ -93,6 +93,10 @@ which verifies the current password on an email change, and `PATCH /users/me/pas
 per request from that marker, because `@Throttle(...)` values are fixed at import time, before
 configuration loads. A `429` carries the `errors.too_many_requests` key and is localized like any
 other error.
+
+Routes that generate a PDF report use `.use(ReportThrottle())`, a fixed budget of 10 requests per
+minute for each client IP and route that replaces the global one, because rendering blocks the event
+loop.
 
 Counters live in process memory unless `THROTTLE_REDIS_URL` is set. Then `ThrottlerRedisModule`
 opens one `ioredis` client at boot (`THROTTLER_REDIS_CLIENT`, closed on shutdown) and
@@ -225,6 +229,72 @@ plain, non-global module imported by `UsersModule`, which owns the `UserNotifier
   unauthenticated relay such as Mailpit work.
 - `send()` rejects on failure. Quotas and retries live above it, in the email outbox
   ([`modules/email-outbox.md`](modules/email-outbox.md)).
+
+## PDF reports
+
+`CoreReportsModule` (`src/core/reports/`) binds the shared `REPORT_GENERATOR` port
+(`src/shared/application/ports/report-generator.port.ts`) to `PdfReportGeneratorService`, which
+renders a `Report` with `pdfmake` and returns the PDF as a `Buffer`. It knows no business module, and
+a PDF is never written to disk, database, or storage.
+
+Every report is A4, landscape by default or portrait, and shares the page frame, the header (project
+name from `APP_NAME`, title, subtitle, and issue box), and the footer (total and page number), repeated
+on every page. The table spans the full width of the frame, which draws its left and right edges.
+Each piece is one function in `builders/`; `buildReport` composes them, and every color, margin, and
+size is in `report-style.ts`.
+
+### Creating a report
+
+A use-case injects `REPORT_GENERATOR` and passes only what is specific to the report:
+
+```ts
+const pdf = await this.reportGenerator.generate({
+  title: translate('orders.report.title'),
+  subtitle: { label: translate('orders.report.period'), from: '2026-11-01', to: '2026-11-30' },
+  orientation,
+  columns: [
+    { heading: translate('orders.report.customer'), width: '*' },
+    {
+      heading: translate('orders.report.created_at'),
+      width: { LANDSCAPE: 88, PORTRAIT: 81 },
+    },
+  ],
+  rows: orders.map((order) => [order.customerName, order.createdAt]),
+  issue: { issuedBy, issuedAt: new Date(), timeZone, translate },
+});
+```
+
+- **`translate`** is the request-bound translator. The generator takes its own labels and the date
+  locale from `src/i18n/<language>/reports.json`, so the whole report follows one language.
+- **`subtitle`** is optional. A report with a period passes it as above and gets
+  `Período de criação: 01/11/2026 a 30/11/2026`; a plain string is printed as given. Other filters are
+  not printed.
+- **`orientation`** is `LANDSCAPE` (the default) or `PORTRAIT`. The query takes it with
+  `ReportOrientationField`.
+- **`width`** is in points, and `*` columns share the remaining width. Give one value for both
+  orientations, or one for each when the columns need to be narrower in portrait. A date and time needs
+  81 points to stay on one line in every language.
+- **`rows`** hold strings, or `Date`s that are printed with the short date and time style in
+  `timeZone`.
+- **Other content.** To replace the table, pass the third argument of `buildReport` from a new method
+  of the generator; the frame, header, and footer stay the same.
+
+The module imports `CoreReportsModule`, and the route follows
+[the report rules](conventions.md#reports).
+
+### Constraints
+
+- **Rendering is synchronous** and takes about 0.8 s for 2,000 ordinary rows, so cap the rows of every
+  report and use `ReportThrottle()`. Words wider than their column are laid out character by character
+  and are much slower: 2,000 rows with 255-character emails take about 6 s.
+- **Text is measured, not counted.** The issuer's name is cut to one line, and words wider than their
+  column get `wordBreak: 'break-all'`, using the width `pdfkit` computes. Without `break-all`, one long
+  email widens the table beyond the page.
+- **No external resources.** The `pdfmake` access policies deny every URL and every local file except
+  the Roboto fonts bundled with the package. Roboto has no CJK or emoji glyphs; those characters print
+  as empty boxes.
+- **Jest needs `--experimental-vm-modules`**, because `pdfmake` depends on ESM-only packages. The npm
+  test scripts set it; add it when running `jest` directly.
 
 ## Token hashing and one-time tokens
 

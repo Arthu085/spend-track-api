@@ -120,6 +120,7 @@ In every environment, `COOKIE_SAMESITE=none` requires `COOKIE_SECURE=true`. With
 | Variable | Production value | Secret |
 | --- | --- | --- |
 | `NODE_ENV` | `production`, set by the image. Enables the checks above, disables Swagger, makes the admin seed opt-in | No |
+| `APP_NAME` | Project name printed on every [PDF report](core.md#pdf-reports), `Spend Track` when unset. Must match the frontend's `VITE_APP_NAME`, so reports and the web app show the same name | No |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Independent random values | **Yes** |
 | `COOKIE_SECRET` | Random; signs the auth cookies and CSRF tokens | **Yes** |
 | `COOKIE_SECURE` | `true` | No |
@@ -559,9 +560,10 @@ source or TypeScript tooling; that an insecure setting stops the container at bo
 migration, including the financial modules' migrations, and the seeds run as a non-superuser database
 owner, migrations are idempotent, and the admin seed is opt-in and runs once; that the probes,
 `HEALTHCHECK`, and missing Swagger behave as described; that CSRF bootstrap, login with `Secure`
-cookies, `GET /users/me`, and a password-reset email through the outbox work; that an existing
-session survives an API restart; that readiness turns `503` and recovers when PostgreSQL stops and
-restarts while liveness stays `200`; and that `SIGTERM` exits with code `0`. Run it locally (requires Docker, `curl`, and `openssl`):
+cookies, `GET /users/me`, the PDF user report, and a password-reset email through the outbox work;
+that an existing session survives an API restart; that readiness turns `503` and recovers when
+PostgreSQL stops and restarts while liveness stays `200`; and that `SIGTERM` exits with code `0`. Run
+it locally (requires Docker, `curl`, and `openssl`):
 
 ```bash
 docker build --target prod -t api:prod .

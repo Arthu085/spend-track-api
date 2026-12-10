@@ -7,8 +7,8 @@ in [`core.md`](core.md), module-specific decisions in [`modules/`](modules), and
 ## Architecture
 
 - Stack: Node.js 24, NestJS 11, TypeScript, Express, TypeORM, PostgreSQL, `@nestjs/config` with Joi,
-  class-validator, Passport JWT in cookies, nestjs-i18n, Pino, Swagger, Jest. npm is the package
-  manager and `package-lock.json` is the source of truth.
+  class-validator, Passport JWT in cookies, nestjs-i18n, Pino, pdfmake, Swagger, Jest. npm is the
+  package manager and `package-lock.json` is the source of truth.
 - Layout: `src/core/` framework wiring, `src/modules/` self-contained business modules,
   `src/shared/` domain-agnostic building blocks, `src/main.ts` composition root.
 - Dependencies point inward: presentation → application → domain. Infrastructure implements domain
@@ -99,6 +99,7 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
 - Public credential and token routes, and authenticated routes that verify a password, use
   `.use(PublicAuthFlowThrottle())` for the stricter `AUTH_THROTTLE_*` budget. Health probes use
   `.skipThrottle()`.
+- Routes that generate a report use `.use(ReportThrottle())`; see [Reports](#reports).
 - Auditing is opt-in with `.audit('<Subject>.<action>')`. Never record bodies, headers, cookies, or
   query strings.
 - `status` (`ACTIVE`/`INACTIVE`) and `deletedAt` are independent axes. `PUT .../:uuid/status` toggles
@@ -118,6 +119,26 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
   fields; use `declare` to change an inherited nested field's Swagger type.
 - Detail DTOs embed detail relations unless that causes a cycle, a duplicate fetch, or excessive
   depth. List DTOs embed a relation only when it identifies the row, using its list variant.
+
+### Reports
+
+- Reports are built on the shared base described in [PDF reports](core.md#pdf-reports), never on
+  `pdfmake` directly.
+- A module's reports have their own controller,
+  `presentation/controllers/<module>-reports.controller.ts` (`UsersReportsController`), with routes
+  under `GET /<module>/reports/<name>`.
+- The route requires `READ` on the subject it lists, is audited, uses `.use(ReportThrottle())` and
+  `Cache-Control: no-store`, declares `.pdfResponse('<description>')`, and returns a `StreamableFile`.
+  A report of financial records requires no ability and lists only the caller's own records, as in
+  [Financial data ownership](#financial-data-ownership).
+- The use-case caps the number of rows and never loads more than the cap plus one. An empty or
+  oversized result is a `422` domain error with no PDF.
+- The query takes an optional `orientation` (`ReportOrientationField`), and the columns fit both
+  orientations.
+- The query takes a required `timeZone` (`TimeZoneField`), used for the issue date and every printed
+  instant. A period over a timestamp column resolves its days with `startOfDayInTimeZone`, not with
+  PostgreSQL's `AT TIME ZONE`, so the filter and the printed dates use the same time zone data. A
+  period over a `date` column compares the `YYYY-MM-DD` values directly.
 
 ## Security, authentication, and authorization
 
@@ -241,6 +262,8 @@ npm run lint:check && npm run typecheck && npm run test:cov && npm run test:inte
   (`test/e2e/setup-env.ts`), so a local `.env` Redis is never used; specs that need Redis start
   their own container. Integration runs ignore `.claude/` so agent worktrees inside the checkout are
   never collected. `test/` holds only e2e specs and test infrastructure.
+- Run Jest through the npm scripts, which set the `NODE_OPTIONS` flag that
+  [PDF generation](core.md#constraints) needs.
 - Jest `globalSetup` files run outside `moduleNameMapper` and must start with
   `import 'tsconfig-paths/register';`.
 - E2E specs create apps with `createTestApp()` (`test/e2e/helpers/create-test-app.ts`), which applies

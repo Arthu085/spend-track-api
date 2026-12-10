@@ -72,6 +72,7 @@ describe('configuration factories', () => {
 
   it('maps app config from the environment', () => {
     process.env.NODE_ENV = 'test';
+    process.env.APP_NAME = 'My Project';
     process.env.PORT = '4000';
     process.env.DEFAULT_LOCALE = 'en';
     process.env.APP_WEB_URL = 'https://app.example.com';
@@ -79,6 +80,7 @@ describe('configuration factories', () => {
 
     expect(appConfig()).toEqual({
       nodeEnv: 'test',
+      name: 'My Project',
       port: 4000,
       defaultLocale: 'en',
       webUrl: 'https://app.example.com',
@@ -280,6 +282,7 @@ describe('configuration factories', () => {
   it('applies the schema defaults when optional env vars are absent', () => {
     expect(appConfig()).toEqual({
       nodeEnv: 'development',
+      name: 'Spend Track',
       port: 3000,
       defaultLocale: 'pt-BR',
       webUrl: 'http://localhost:5173',

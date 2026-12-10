@@ -5,6 +5,7 @@ import { DataSource, QueryFailedError } from 'typeorm';
 import { PostgresQueryRunner } from 'typeorm/driver/postgres/PostgresQueryRunner';
 import { CoreConfigModule } from '@core/config';
 import { DatabaseModule } from '@core/database';
+import { startOfDayInTimeZone } from '@shared/application/time';
 import { Action } from '@shared/domain/enums/action.enum';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { Subject } from '@shared/domain/authorization/subject';
@@ -14,6 +15,7 @@ import { AbilityOrmEntity } from '@modules/authorization/infrastructure/persiste
 import { RoleOrmEntity } from '@modules/authorization/infrastructure/persistence/entities/role.orm-entity';
 import { UserEntity } from '../../../../domain/entities/user.entity';
 import { EmailAlreadyInUseError } from '../../../../domain/errors/email-already-in-use.error';
+import type { UserReportFilters } from '../../../../domain/repositories/user.repository';
 import { UserListResponseDto } from '../../../../presentation/dto/output/user-list.response';
 import { UserOrmEntity } from '../../entities/user.orm-entity';
 import { TypeOrmUserRepository } from '../typeorm-user.repository';
@@ -625,6 +627,134 @@ describe('TypeOrmUserRepository (integration)', () => {
     const page2 = await repository.findAllPaginated(1, 1, { name: 'Match' });
     expect(page2.total).toBe(2);
     expect(page2.items).toHaveLength(1);
+  });
+
+  describe('findAllForReport', () => {
+    async function insertUser(
+      name: string,
+      createdAt: string,
+      status = RecordStatus.ACTIVE,
+    ): Promise<UserEntity> {
+      const user = await repository.create(
+        buildNewNamedUser(name, `${randomUUID()}@example.com`),
+      );
+
+      await dataSource.query(
+        'UPDATE "users" SET created_at = $1, status = $2 WHERE id = $3',
+        [createdAt, status, user.id],
+      );
+
+      return user;
+    }
+
+    async function findNames(filters: UserReportFilters, limit = 10) {
+      const users = await repository.findAllForReport(filters, limit);
+
+      return users.map(({ name }) => name);
+    }
+
+    const periodIn = (timeZone: string, from: string, to = from) => ({
+      createdFrom: startOfDayInTimeZone(from, timeZone),
+      createdBefore: startOfDayInTimeZone(to, timeZone, 1),
+    });
+
+    it('includes both days of the period in full, in the given time zone', async () => {
+      await insertUser('before', '2026-11-01T02:59:59.999Z');
+      await insertUser('first', '2026-11-01T03:00:00Z');
+      await insertUser('last', '2026-12-01T02:59:59.999999Z');
+      await insertUser('after', '2026-12-01T03:00:00Z');
+
+      await expect(
+        findNames(periodIn('America/Sao_Paulo', '2026-11-01', '2026-11-30')),
+      ).resolves.toEqual(['first', 'last']);
+    });
+
+    it('places the same instant on a different day in each time zone', async () => {
+      await insertUser('late', '2026-11-01T12:00:00Z');
+
+      await expect(
+        findNames(periodIn('Pacific/Kiritimati', '2026-11-02')),
+      ).resolves.toEqual(['late']);
+      await expect(
+        findNames(periodIn('Pacific/Pago_Pago', '2026-11-02')),
+      ).resolves.toEqual([]);
+      await expect(
+        findNames(periodIn('Pacific/Pago_Pago', '2026-11-01')),
+      ).resolves.toEqual(['late']);
+    });
+
+    it('covers the 25 hours of a day on which the clock goes back', async () => {
+      await insertUser('first', '2026-11-01T04:00:00Z');
+      await insertUser('last', '2026-11-02T04:59:59Z');
+      await insertUser('after', '2026-11-02T05:00:00Z');
+
+      await expect(
+        findNames(periodIn('America/New_York', '2026-11-01')),
+      ).resolves.toEqual(['first', 'last']);
+    });
+
+    it('accepts the widest period the API allows', async () => {
+      await insertUser('any', '2026-11-01T12:00:00Z');
+
+      await expect(
+        findNames(periodIn('Pacific/Pago_Pago', '1000-01-01', '9999-12-31')),
+      ).resolves.toEqual(['any']);
+    });
+
+    it('excludes inactive users only when asked to, and deleted users always', async () => {
+      await insertUser('active', '2026-11-01T12:00:00Z');
+      await insertUser(
+        'inactive',
+        '2026-11-01T12:00:00Z',
+        RecordStatus.INACTIVE,
+      );
+
+      const deleted = await insertUser('deleted', '2026-11-01T12:00:00Z');
+
+      await repository.softDelete(deleted.markDeleted(null));
+
+      await expect(findNames({ status: RecordStatus.ACTIVE })).resolves.toEqual(
+        ['active'],
+      );
+      await expect(findNames({})).resolves.toEqual(['active', 'inactive']);
+      await expect(findNames({ uuids: [deleted.uuid] })).resolves.toEqual([]);
+    });
+
+    it('combines every filter with AND', async () => {
+      const match = await insertUser('match', '2026-11-01T12:00:00Z');
+      const early = await insertUser('early', '2026-10-01T12:00:00Z');
+
+      const inactive = await insertUser(
+        'inactive',
+        '2026-11-01T12:00:00Z',
+        RecordStatus.INACTIVE,
+      );
+
+      await insertUser('not selected', '2026-11-01T12:00:00Z');
+
+      await expect(
+        findNames({
+          uuids: [match.uuid, early.uuid, inactive.uuid],
+          status: RecordStatus.ACTIVE,
+          ...periodIn('UTC', '2026-11-01'),
+        }),
+      ).resolves.toEqual(['match']);
+    });
+
+    it('limits users, not joined rows, and hydrates every role', async () => {
+      const roles = [
+        buildRoleEntityStub(await insertRole(RoleEnum.ADMIN)),
+        buildRoleEntityStub(await insertRole(RoleEnum.USER)),
+      ];
+
+      for (const email of ['a@example.com', 'b@example.com', 'c@example.com']) {
+        await repository.create(buildNewUser(email, roles));
+      }
+
+      const users = await repository.findAllForReport({}, 2);
+
+      expect(users.map((user) => user.roles.length)).toEqual([2, 2]);
+    });
   });
 
   it('update replaces profile fields and the roles (N:N) relation', async () => {

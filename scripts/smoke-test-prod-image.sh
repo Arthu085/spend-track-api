@@ -254,6 +254,12 @@ me_status="$(curl -s -b "$COOKIE_JAR" -o /dev/null -w '%{http_code}' "$API_URL/u
 [[ $me_status == 200 ]] || fail "GET /users/me returned $me_status"
 pass 'GET /users/me -> 200 with the session cookies'
 
+report_status="$(curl -s -b "$COOKIE_JAR" -o "$WORK_DIR/report.pdf" -w '%{http_code}' \
+  "$API_URL/users/reports/list?timeZone=America/Sao_Paulo")"
+[[ $report_status == 200 ]] || fail "GET /users/reports/list returned $report_status"
+[[ "$(head -c 5 "$WORK_DIR/report.pdf")" == %PDF- ]] || fail 'GET /users/reports/list did not return a PDF'
+pass 'GET /users/reports/list -> 200 with a PDF'
+
 step 'API restart preserves the database-backed session'
 
 docker restart -t 30 "$API" >/dev/null

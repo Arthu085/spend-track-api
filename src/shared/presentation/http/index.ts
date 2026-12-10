@@ -4,7 +4,7 @@ export type {
   AuthenticatedUser,
   RequestWithActor,
 } from './authenticated-user.type';
-export { translateOrFallback } from './translate-or-fallback';
+export { translateOrFallback } from '../../application/i18n';
 export type {
   ErrorResponseBody,
   RequiredAbilityView,

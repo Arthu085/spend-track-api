@@ -34,6 +34,7 @@ const appWebUrlSchema = Joi.string()
 
 interface AppEnv {
   NODE_ENV: NodeEnv;
+  APP_NAME: string;
   PORT: number;
   DEFAULT_LOCALE: string;
   TRUST_PROXY: string;
@@ -42,6 +43,7 @@ interface AppEnv {
 
 export const appEnvSchema = Joi.object<AppEnv>({
   NODE_ENV: nodeEnvSchema,
+  APP_NAME: Joi.string().trim().default('Spend Track'),
   PORT: Joi.number().port().default(3000),
   DEFAULT_LOCALE: Joi.string().default('pt-BR'),
   TRUST_PROXY: Joi.string()

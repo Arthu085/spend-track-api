@@ -17,6 +17,7 @@ export interface ListUsersInput extends UserListSort {
   email?: string;
   role?: string;
   status?: RecordStatus;
+  includeInactive?: boolean;
 }
 
 @Injectable()
@@ -31,7 +32,9 @@ export class ListUsersUseCase {
       name: normalizeTextFilter(input.name),
       email: normalizeTextFilter(input.email),
       role: input.role,
-      status: input.status ?? RecordStatus.ACTIVE,
+      status:
+        input.status ??
+        (input.includeInactive ? undefined : RecordStatus.ACTIVE),
     };
 
     const { items, total } = await this.userRepository.findAllPaginated(
