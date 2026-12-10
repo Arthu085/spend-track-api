@@ -18,7 +18,9 @@
     "change_request_recipient_forbidden": "Apenas administradores recebem solicitações de alteração",
     "current_password_required": "Informe sua senha atual para alterar o e-mail",
     "invalid_current_password": "A senha atual está incorreta",
-    "email_confirmation_stale": "O e-mail mudou após a revisão; recarregue o usuário e tente novamente"
+    "email_confirmation_stale": "O e-mail mudou após a revisão; recarregue o usuário e tente novamente",
+    "report_empty": "Nenhum usuário encontrado com os filtros informados",
+    "report_too_large": "O relatório permite no máximo {limit} usuários; refine os filtros"
   },
   "success": {
     "email_confirmed": "E-mail confirmado com sucesso",
@@ -31,5 +33,15 @@
     "approved": "Aprovada",
     "rejected": "Rejeitada",
     "superseded": "Substituída"
+  },
+  "report": {
+    "title": "Relatório de usuários",
+    "created_period": "Período de criação",
+    "name": "Nome",
+    "email": "E-mail",
+    "roles": "Perfis",
+    "status": "Situação",
+    "created_at": "Criado em",
+    "updated_at": "Atualizado em"
   }
 }

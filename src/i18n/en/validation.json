@@ -8,6 +8,8 @@
   "IS_BOOLEAN": "The {property} field must be a boolean",
   "IS_UUID": "The {property} field must be a valid UUID",
   "IS_ENUM": "The {property} field has an invalid value",
+  "IS_TIME_ZONE": "The {property} field must be a valid IANA time zone, such as America/Sao_Paulo",
+  "NOT_BEFORE": "The {property} field must not be before {constraints.0}",
   "MIN_LENGTH": "The {property} field must be at least {constraints.0} characters long",
   "MAX_LENGTH": "The {property} field must be at most {constraints.0} characters long",
   "STRONG_PASSWORD": "The {property} field must contain an uppercase letter, a lowercase letter, a number, and a symbol",

@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppConfigService } from '@core/config';
 import { CoreHashingModule } from '@core/hashing';
 import { CoreMailModule } from '@core/mail';
+import { CoreReportsModule } from '@core/reports';
 import { AuthorizationModule } from '@modules/authorization/authorization.module';
 import { EmailOutboxModule } from '@modules/email-outbox/email-outbox.module';
 import { ApproveUserChangeRequestUseCase } from './application/use-cases/approve-user-change-request.use-case';
@@ -15,6 +16,7 @@ import { DeleteUserUseCase } from './application/use-cases/delete-user.use-case'
 import { DeliverEmailChangeNoticeUseCase } from './application/use-cases/deliver-email-change-notice.use-case';
 import { DeliverEmailConfirmationUseCase } from './application/use-cases/deliver-email-confirmation.use-case';
 import { DeliverUserChangeRequestEmailUseCase } from './application/use-cases/deliver-user-change-request-email.use-case';
+import { GenerateUsersReportUseCase } from './application/use-cases/generate-users-report.use-case';
 import { GetUserUseCase } from './application/use-cases/get-user.use-case';
 import { ListMyUserChangeRequestsUseCase } from './application/use-cases/list-my-user-change-requests.use-case';
 import { ListOwnAbilitiesUseCase } from './application/use-cases/list-own-abilities.use-case';
@@ -53,6 +55,7 @@ import { UserChangeRequestsController } from './presentation/controllers/user-ch
 import { UserEmailConfirmationController } from './presentation/controllers/user-email-confirmation.controller';
 import { UsersManagementController } from './presentation/controllers/users-management.controller';
 import { UsersProfileController } from './presentation/controllers/users-profile.controller';
+import { UsersReportsController } from './presentation/controllers/users-reports.controller';
 
 @Module({
   imports: [
@@ -65,11 +68,13 @@ import { UsersProfileController } from './presentation/controllers/users-profile
     EmailOutboxModule,
     CoreMailModule,
     CoreHashingModule,
+    CoreReportsModule,
   ],
   controllers: [
     UserEmailConfirmationController,
     UsersProfileController,
     UserChangeRequestsController,
+    UsersReportsController,
     UsersManagementController,
   ],
   providers: [
@@ -106,6 +111,7 @@ import { UsersProfileController } from './presentation/controllers/users-profile
     UserProfileChangeService,
     CreateUserUseCase,
     ListUsersUseCase,
+    GenerateUsersReportUseCase,
     GetUserUseCase,
     ListOwnAbilitiesUseCase,
     UpdateUserUseCase,

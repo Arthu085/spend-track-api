@@ -6,8 +6,8 @@
 
 User management (create, list, get, update, activate/deactivate, soft-delete), role assignment
 through the `user_roles` relation, protection of administrators, approval-gated changes between
-administrators, the self-service profile and password change, and email confirmation. Routes and
-payloads are in Swagger; this document covers the rules behind them.
+administrators, the self-service profile and password change, email confirmation, and the PDF user
+report. Routes and payloads are in Swagger; this document covers the rules behind them.
 
 ## Public API
 
@@ -292,6 +292,36 @@ Explicit sorting uses internal id descending to break ties before pagination, in
 filtering by a role. Sorting uses stored values rather than translated labels. Invalid or repeated
 sorting parameters receive a localized validation error (`400`).
 
+## Status filter
+
+`GET /users` returns only active users by default. `includeInactive=true` returns active and inactive
+users; an explicit `status` takes precedence over it.
+
+## User report
+
+`GET /users/reports/list` (`UsersReportsController`, `GenerateUsersReportUseCase`) returns a PDF built on
+the shared [report base](../core.md#pdf-reports). It needs `READ` on `USER`, which the seeded `USER` role
+also has, and is audited as `User.report`.
+
+- **Content.** Name, email, roles, status, creation date, and last update, with translated role and
+  status labels. Rows are sorted by name in the use-case, with the internal id breaking ties, because
+  PostgreSQL's order depends on the database collation and the Alpine image sorts accented letters
+  after `z`.
+- **Filters** combine with AND; without any, the report has every active user. Deleted users are never
+  included.
+  - `createdFrom` and `createdTo` (`YYYY-MM-DD`) are sent together, and both days are included in full.
+    The period is printed in the subtitle; no other filter is printed.
+  - `userUuids` takes up to 100 distinct uuids as repeated keys (`userUuids=a&userUuids=b`). A single
+    value is also accepted.
+  - `includeInactive=true` adds inactive users.
+- **Orientation.** `orientation` is `LANDSCAPE` (the default) or `PORTRAIT`, which has narrower role,
+  status, and date columns.
+- **Time zone.** `timeZone` is required and must be an IANA name. It defines where the days of the
+  period start and end and is used for every printed date. UTC offsets such as `+03:00` are a `400`.
+- **Limits.** The query reads at most 2,001 users. No match (`UsersReportEmptyError`) and more than
+  2,000 (`UsersReportTooLargeError`) are a translated `422` without a PDF. Each client IP may request 10
+  reports per minute.
+
 ## Persistence notes
 
 - **Actor names are projections.** `creatorName`/`updaterName` are resolved at read time from the
@@ -323,7 +353,7 @@ is disabled. The `.env.example` credentials are for local use only.
 ## Configuration
 
 `EMAIL_CONFIRMATION_TOKEN_TTL_HOURS`, `EMAIL_CONFIRMATION_TOKEN_RETENTION_DAYS`,
-`USER_CHANGE_REQUEST_TTL_HOURS`, `APP_WEB_URL`, `MAIL_CONFIRM_EMAIL_PATH`,
+`USER_CHANGE_REQUEST_TTL_HOURS`, `APP_NAME` (printed on the report), `APP_WEB_URL`, `MAIL_CONFIRM_EMAIL_PATH`,
 `MAIL_USER_CHANGE_REQUEST_PATH`, the `MAIL_*` transport settings, and `SEED_ADMIN_*`. Argon2 uses the
 library defaults; there is no tuning variable.
 

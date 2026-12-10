@@ -122,6 +122,18 @@ function responseDecorator(response: SwaggerResponseConfig): MethodDecorator {
     return ApiPaginatedResponse(response.type);
   }
 
+  if (response.contentType !== undefined) {
+    return ApiResponse({
+      status: response.status,
+      description: response.description,
+      content: {
+        [response.contentType]: {
+          schema: { type: 'string', format: 'binary' },
+        },
+      },
+    });
+  }
+
   return ApiResponse({
     status: response.status,
     type: response.type,

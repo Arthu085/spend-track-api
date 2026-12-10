@@ -17,6 +17,13 @@ export interface UserListFilters {
   status?: RecordStatus;
 }
 
+export interface UserReportFilters {
+  uuids?: string[];
+  status?: RecordStatus;
+  createdFrom?: Date;
+  createdBefore?: Date;
+}
+
 export interface AuthSubject {
   id: number;
   uuid: string;
@@ -34,6 +41,10 @@ export interface UserRepository {
     filters?: UserListFilters,
     sort?: UserListSort,
   ): Promise<PaginatedUsers>;
+  findAllForReport(
+    filters: UserReportFilters,
+    limit: number,
+  ): Promise<UserEntity[]>;
   findByUuid(uuid: string): Promise<UserEntity | null>;
   findAuthSubject(uuid: string): Promise<AuthSubject | null>;
   findById(id: number): Promise<UserEntity | null>;

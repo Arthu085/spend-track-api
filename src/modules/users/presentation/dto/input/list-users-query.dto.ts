@@ -1,4 +1,5 @@
 import {
+  BooleanFilterField,
   PaginationQueryDto,
   SortByField,
   SortOrderField,
@@ -34,4 +35,9 @@ export class ListUsersQueryDto extends PaginationQueryDto {
 
   @StatusFilterField()
   status?: RecordStatus;
+
+  @BooleanFilterField(
+    'Include inactive users along with the active ones. Ignored when `status` is sent.',
+  )
+  includeInactive?: boolean;
 }

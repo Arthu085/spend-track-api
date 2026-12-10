@@ -6,6 +6,7 @@ import {
 
 interface ValidatedEnv {
   NODE_ENV: string;
+  APP_NAME: string;
   PORT: number;
   DEFAULT_LOCALE: string;
   TRUST_PROXY: string;
@@ -88,6 +89,7 @@ describe('validationSchema', () => {
 
     expect(result.error).toBeUndefined();
     expect(value.NODE_ENV).toBe('development');
+    expect(value.APP_NAME).toBe('Spend Track');
     expect(value.PORT).toBe(3000);
     expect(value.DEFAULT_LOCALE).toBe('pt-BR');
     expect(value.TRUST_PROXY).toBe('false');

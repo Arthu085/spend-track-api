@@ -1,0 +1,8 @@
+{
+  "locale": "en",
+  "issued_at": "Issued at:",
+  "issued_by": "Issued by:",
+  "period": "{label}: {from} to {to}",
+  "total": "Total records: {total}",
+  "page": "Page {page} of {pages}"
+}

@@ -170,6 +170,15 @@ export class EndpointBuilder {
     return this;
   }
 
+  pdfResponse(description: string): this {
+    this.config.swagger.responses.push({
+      status: HttpStatus.OK,
+      contentType: 'application/pdf',
+      description,
+    });
+    return this;
+  }
+
   errorResponse(status: HttpStatus, description: string): this {
     this.config.swagger.errorResponses.push({ status, description });
     return this;

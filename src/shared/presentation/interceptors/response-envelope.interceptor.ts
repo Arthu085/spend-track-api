@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NestInterceptor,
+  StreamableFile,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { I18nContext, I18nService } from 'nestjs-i18n';
@@ -26,7 +27,7 @@ export class ResponseEnvelopeInterceptor implements NestInterceptor {
   intercept(
     context: ExecutionContext,
     next: CallHandler,
-  ): Observable<ResponseEnvelope<unknown>> {
+  ): Observable<ResponseEnvelope<unknown> | StreamableFile> {
     const key = this.reflector.get<string | undefined>(
       SUCCESS_MESSAGE_METADATA_KEY,
       context.getHandler(),
@@ -43,7 +44,11 @@ export class ResponseEnvelopeInterceptor implements NestInterceptor {
   private wrap(
     result: unknown,
     message: string | undefined,
-  ): ResponseEnvelope<unknown> {
+  ): ResponseEnvelope<unknown> | StreamableFile {
+    if (result instanceof StreamableFile) {
+      return result;
+    }
+
     if (result instanceof PaginatedResult) {
       return {
         data: result.items,

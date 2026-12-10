@@ -68,6 +68,7 @@ export class UsersManagementController {
       email: query.email,
       role: query.role,
       status: query.status,
+      includeInactive: query.includeInactive,
       sortBy: query.sortBy,
       sortOrder: query.sortOrder,
     });
