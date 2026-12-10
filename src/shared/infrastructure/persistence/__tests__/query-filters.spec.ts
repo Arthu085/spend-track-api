@@ -1,5 +1,9 @@
 import { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
-import { applyExactFilter, applyILikeFilter } from '../query-filters';
+import {
+  applyExactFilter,
+  applyILikeFilter,
+  containsLikePattern,
+} from '../query-filters';
 
 interface QueryBuilderMock {
   qb: SelectQueryBuilder<ObjectLiteral>;
@@ -15,6 +19,12 @@ function buildQueryBuilderMock(): QueryBuilderMock {
 
   return { qb, andWhere };
 }
+
+describe('containsLikePattern', () => {
+  it('wraps the value in wildcards and escapes LIKE special characters', () => {
+    expect(containsLikePattern('50%_off\\')).toBe('%50\\%\\_off\\\\%');
+  });
+});
 
 describe('applyILikeFilter', () => {
   it('applies an ILIKE fragment with a wrapped %value% param when a value is given', () => {

@@ -21,6 +21,38 @@ const globalTransactionCategory = buildTransactionCategory({
   name: 'Food',
 });
 
+const globalCatalog = [
+  buildTransactionCategory({
+    id: 11,
+    ownerId: null,
+    code: 'HEALTH',
+    name: 'Health',
+  }),
+  buildTransactionCategory({
+    id: 12,
+    ownerId: null,
+    code: 'EDUCATION',
+    name: 'Education',
+  }),
+  buildTransactionCategory({
+    id: 13,
+    ownerId: null,
+    code: 'FOOD',
+    name: 'Food',
+  }),
+];
+
+const portugueseNames: Record<string, string> = {
+  HEALTH: 'Saúde',
+  EDUCATION: 'Educação',
+};
+
+const localizeName = ({
+  code,
+  name,
+}: Pick<TransactionCategoryEntity, 'code' | 'name'>): string =>
+  (code && portugueseNames[code]) ?? name;
+
 function buildRepository(
   found: TransactionCategoryEntity | null = buildTransactionCategory(),
 ) {
@@ -28,6 +60,7 @@ function buildRepository(
     findAllPaginatedVisibleTo: jest
       .fn()
       .mockResolvedValue({ items: [], total: 0 }),
+    findAllGlobal: jest.fn().mockResolvedValue(globalCatalog),
     findVisibleByUuid: jest.fn().mockResolvedValue(found),
     create: jest.fn((category: TransactionCategoryEntity) =>
       Promise.resolve(category),
@@ -53,6 +86,7 @@ describe('categories use-cases', () => {
       page: 2,
       limit: 10,
       kind: TransactionCategoryKind.INCOME,
+      localizeName,
     });
 
     expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
@@ -63,6 +97,7 @@ describe('categories use-cases', () => {
         kind: TransactionCategoryKind.INCOME,
         scope: undefined,
         status: RecordStatus.ACTIVE,
+        name: undefined,
       },
       { sortBy: undefined, sortOrder: undefined },
     );
@@ -78,6 +113,7 @@ describe('categories use-cases', () => {
       limit: 20,
       sortBy: 'scope',
       sortOrder: 'DESC',
+      localizeName,
     });
 
     expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
@@ -86,6 +122,114 @@ describe('categories use-cases', () => {
       20,
       expect.objectContaining({ status: RecordStatus.ACTIVE }),
       { sortBy: 'scope', sortOrder: 'DESC' },
+    );
+  });
+
+  // Global names are matched in the request language, ignoring case and accents.
+  it('matches global categories by their localized name', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      kind: TransactionCategoryKind.EXPENSE,
+      name: '  SAU ',
+      localizeName,
+    });
+
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({
+        kind: TransactionCategoryKind.EXPENSE,
+        name: { term: 'SAU', globalIds: [11] },
+      }),
+      { sortBy: undefined, sortOrder: undefined },
+    );
+  });
+
+  it('matches an accented term against accented and plain names', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      name: 'ção',
+      localizeName,
+    });
+
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({ name: { term: 'ção', globalIds: [12] } }),
+      expect.anything(),
+    );
+  });
+
+  it('keeps an unmatched term so personal categories can still match', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      name: 'pets',
+      localizeName,
+    });
+
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({ name: { term: 'pets', globalIds: [] } }),
+      expect.anything(),
+    );
+  });
+
+  it('skips the global catalog when listing personal categories only', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      scope: TransactionCategoryScope.PERSONAL,
+      name: 'food',
+      localizeName,
+    });
+
+    expect(repository.findAllGlobal).not.toHaveBeenCalled();
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({ name: { term: 'food', globalIds: [] } }),
+      expect.anything(),
+    );
+  });
+
+  it('ignores a blank name', async () => {
+    const { repository, port } = buildRepository();
+
+    await new ListTransactionCategoriesUseCase(port).execute({
+      ownerId: 3,
+      page: 1,
+      limit: 20,
+      name: '   ',
+      localizeName,
+    });
+
+    expect(repository.findAllGlobal).not.toHaveBeenCalled();
+    expect(repository.findAllPaginatedVisibleTo).toHaveBeenCalledWith(
+      3,
+      0,
+      20,
+      expect.objectContaining({ name: undefined }),
+      expect.anything(),
     );
   });
 

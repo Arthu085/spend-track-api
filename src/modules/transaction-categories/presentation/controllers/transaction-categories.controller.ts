@@ -18,7 +18,10 @@ import { CreateTransactionCategoryDto } from '../dto/input/create-transaction-ca
 import { ListTransactionCategoriesQueryDto } from '../dto/input/list-transaction-categories-query.dto';
 import { UpdateTransactionCategoryStatusDto } from '../dto/input/update-transaction-category-status.dto';
 import { UpdateTransactionCategoryDto } from '../dto/input/update-transaction-category.dto';
-import { TransactionCategoryResponseDto } from '../dto/output/transaction-category.response';
+import {
+  TransactionCategoryResponseDto,
+  transactionCategoryName,
+} from '../dto/output/transaction-category.response';
 
 const VISIBILITY_NOTE =
   "Global transaction categories are visible to everyone; personal ones only to their owner, so another user's personal transaction category answers 404 whatever the caller's roles.";
@@ -40,7 +43,7 @@ export class TransactionCategoriesController {
     .tags('transaction-categories')
     .summary('List the global transaction categories and your personal ones')
     .description(
-      `Defaults to ACTIVE transaction categories, ordered by kind and stored name unless sortBy is set. ${VISIBILITY_NOTE}`,
+      `Defaults to ACTIVE transaction categories, ordered by kind and stored name unless sortBy is set. name matches global transaction categories by their name in the request language (case- and accent-insensitive) and personal ones by their stored name (case-insensitive). ${VISIBILITY_NOTE}`,
     )
     .paginatedResponse(TransactionCategoryResponseDto)
     .build())
@@ -56,8 +59,10 @@ export class TransactionCategoriesController {
       kind: query.kind,
       scope: query.scope,
       status: query.status,
+      name: query.name,
       sortBy: query.sortBy,
       sortOrder: query.sortOrder,
+      localizeName: (category) => transactionCategoryName(category, translate),
     });
 
     return categories.map((category) =>

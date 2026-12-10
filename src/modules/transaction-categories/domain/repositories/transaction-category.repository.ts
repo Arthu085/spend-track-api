@@ -13,10 +13,16 @@ export interface PaginatedTransactionCategories {
   total: number;
 }
 
+export interface TransactionCategoryNameFilter {
+  term: string;
+  globalIds: number[];
+}
+
 export interface TransactionCategoryListFilters {
   kind?: TransactionCategoryKind;
   scope?: TransactionCategoryScope;
   status?: RecordStatus;
+  name?: TransactionCategoryNameFilter;
 }
 
 export interface TransactionCategoryRepository {
@@ -27,6 +33,7 @@ export interface TransactionCategoryRepository {
     filters?: TransactionCategoryListFilters,
     sort?: TransactionCategoryListSort,
   ): Promise<PaginatedTransactionCategories>;
+  findAllGlobal(): Promise<TransactionCategoryEntity[]>;
   findVisibleByUuid(
     uuid: string,
     ownerId: number,
