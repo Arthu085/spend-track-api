@@ -16,9 +16,23 @@ export type ReportColumnWidth = number | '*';
 export interface ReportColumn {
   heading: string;
   width: ReportColumnWidth | Record<ReportOrientation, ReportColumnWidth>;
+  alignment?: 'left' | 'right';
 }
 
-export type ReportCell = string | Date;
+export interface ReportCalendarDate {
+  calendarDate: string;
+}
+
+export interface ReportMoney {
+  cents: number;
+}
+
+export type ReportCell =
+  | string
+  | Date
+  | ReportCalendarDate
+  | ReportMoney
+  | null;
 
 export interface ReportPeriod {
   label: string;

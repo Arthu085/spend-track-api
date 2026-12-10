@@ -8,7 +8,7 @@ import {
 import type { ReportContext } from '../report-context.type';
 import { REPORT_PAGE_SIZES, REPORT_STYLE } from '../report-style';
 import { breakLongWords } from '../text/break-long-words';
-import { createReportDateTimeFormatter } from '../text/format-report-date';
+import { createReportCellFormatter } from '../text/format-report-cell';
 
 export function buildTable(
   {
@@ -30,17 +30,13 @@ export function buildTable(
     REPORT_PAGE_SIZES[orientation].width - 2 * style.frameInnerEdge,
   );
 
-  const formatDateTime = createReportDateTimeFormatter(
-    issue.timeZone,
-    issue.translate,
-  );
+  const formatCell = createReportCellFormatter(issue);
 
   const buildCell = (cell: ReportCell, column: number) => ({
-    text: breakLongWords(
-      cell instanceof Date ? formatDateTime(cell) : cell,
-      textWidths[column],
-      (text) => measureText(text, style.fontSize),
+    text: breakLongWords(formatCell(cell), textWidths[column], (text) =>
+      measureText(text, style.fontSize),
     ),
+    alignment: columns[column].alignment,
   });
 
   return {
@@ -56,8 +52,9 @@ export function buildTable(
       dontBreakRows: true,
       widths: columnWidths,
       body: [
-        columns.map(({ heading }) => ({
+        columns.map(({ heading, alignment }) => ({
           text: heading,
+          alignment,
           bold: true,
           fillColor: style.headingFillColor,
         })),

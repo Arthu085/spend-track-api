@@ -19,6 +19,7 @@ import {
 } from './helpers/auth-agent';
 import { createTestApp } from './helpers/create-test-app';
 import { createIsolatedUser } from './helpers/isolated-user';
+import { readBinary } from './helpers/read-binary';
 
 const REPORT_PATH = '/api/users/reports/list';
 
@@ -26,14 +27,6 @@ interface ErrorBody {
   statusCode: number;
   message: string | string[];
 }
-
-const readBinary = (test: SupertestTest) =>
-  test.buffer(true).parse((response, callback) => {
-    const chunks: Buffer[] = [];
-
-    response.on('data', (chunk: Buffer) => chunks.push(chunk));
-    response.on('end', () => callback(null, Buffer.concat(chunks)));
-  });
 
 describe('Users reports (e2e)', () => {
   let app: INestApplication<App>;

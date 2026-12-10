@@ -9,5 +9,7 @@
   "forbidden": "Forbidden",
   "inactive": "Resource is inactive",
   "too_many_requests": "Too many requests. Please try again later.",
-  "service_unavailable": "The service is not ready to handle requests"
+  "service_unavailable": "The service is not ready to handle requests",
+  "report_empty": "No records match the selected filters",
+  "report_too_large": "The report allows at most {limit} records; narrow the filters"
 }

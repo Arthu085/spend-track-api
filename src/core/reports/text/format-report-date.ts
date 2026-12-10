@@ -7,10 +7,18 @@ export function formatReportDate(
   date: string,
   translate: ReportTranslate,
 ): string {
-  return new Intl.DateTimeFormat(localeOf(translate), {
+  return createReportDateFormatter(translate)(date);
+}
+
+export function createReportDateFormatter(
+  translate: ReportTranslate,
+): (date: string) => string {
+  const formatter = new Intl.DateTimeFormat(localeOf(translate), {
     dateStyle: 'short',
     timeZone: 'UTC',
-  }).format(new Date(date));
+  });
+
+  return (date) => formatter.format(new Date(date));
 }
 
 export function createReportDateTimeFormatter(

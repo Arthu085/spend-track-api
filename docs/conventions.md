@@ -132,7 +132,10 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
   A report of financial records requires no ability and lists only the caller's own records, as in
   [Financial data ownership](#financial-data-ownership).
 - The use-case caps the number of rows and never loads more than the cap plus one. An empty or
-  oversized result is a `422` domain error with no PDF.
+  oversized result is a `422` domain error with no PDF. Financial reports use the shared cap and
+  errors from `@shared/application/reports`.
+- Labels printed by a use-case, such as translated enum values, come from the application layer of
+  their module, because the application layer cannot import `presentation`.
 - The query takes an optional `orientation` (`ReportOrientationField`), and the columns fit both
   orientations.
 - The query takes a required `timeZone` (`TimeZoneField`), used for the issue date and every printed

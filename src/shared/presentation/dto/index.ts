@@ -17,3 +17,4 @@ export {
 } from './fields';
 export { ErrorResponseDto, RequiredAbilityDto } from './error-response.dto';
 export { PendingOperationsResponseDto } from './pending-operations.response';
+export { ReportPeriodQueryDto, ReportQueryDto } from './report-query.dto';
