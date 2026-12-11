@@ -166,12 +166,12 @@ describe('Archiving with pending operations (e2e)', () => {
       const budgetMonth = `/api/budgets/${year}/${month}`;
 
       await agent
-        .put(budgetMonth)
+        .post(budgetMonth)
         .send({
           totalLimit: '1000.00',
           categoryLimits: [{ categoryUuid, limit: '500.00' }],
         })
-        .expect(200);
+        .expect(201);
 
       return {
         agent,
@@ -455,7 +455,7 @@ describe('Archiving with pending operations (e2e)', () => {
     });
 
     it('does not bring canceled charges back when the card is reactivated', async () => {
-      const wallet = await newCardWallet();
+      const wallet = await newCardWallet(await newAgent());
       const { agent, card, recurrence, charges } = wallet;
 
       await agent

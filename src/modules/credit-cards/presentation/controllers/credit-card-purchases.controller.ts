@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -24,7 +26,7 @@ import { CreditCardPurchaseResponseDto } from '../dto/output/credit-card-purchas
 import { CreditCardRefundResponseDto } from '../dto/output/credit-card-refund.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's purchase answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's purchase answers 404, whatever abilities or roles the caller has.";
 
 @Controller('credit-card-purchases')
 export class CreditCardPurchasesController {
@@ -40,6 +42,7 @@ export class CreditCardPurchasesController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary("List the authenticated user's credit card purchases")
@@ -73,6 +76,7 @@ export class CreditCardPurchasesController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary('Get one of your credit card purchases by uuid')
@@ -93,6 +97,8 @@ export class CreditCardPurchasesController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPurchase.create')
     .successMessage('success.created')
     .tags('credit-cards')
@@ -131,6 +137,8 @@ export class CreditCardPurchasesController {
   @(endpoint()
     .post(':uuid/refunds')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardRefund.create')
     .successMessage('success.created')
     .tags('credit-cards')
@@ -164,6 +172,8 @@ export class CreditCardPurchasesController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPurchase.update')
     .successMessage('success.updated')
     .tags('credit-cards')
@@ -199,6 +209,8 @@ export class CreditCardPurchasesController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPurchase.delete')
     .successMessage('success.deleted')
     .tags('credit-cards')
@@ -221,6 +233,8 @@ export class CreditCardPurchasesController {
 
   @(endpoint()
     .delete(':uuid/refunds/:refundUuid')
+    .ability({ action: Action.DELETE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardRefund.delete')
     .successMessage('success.deleted')
     .tags('credit-cards')

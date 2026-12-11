@@ -19,7 +19,16 @@ export interface StoredBudget extends BudgetValues {
 
 export interface BudgetRepository {
   findByMonth(ownerId: number, month: string): Promise<StoredBudget | null>;
-  save(
+  findByMonthForUpdate(
+    ownerId: number,
+    month: string,
+  ): Promise<StoredBudget | null>;
+  create(
+    ownerId: number,
+    month: string,
+    values: BudgetValues,
+  ): Promise<StoredBudget>;
+  replace(
     ownerId: number,
     month: string,
     values: BudgetValues,

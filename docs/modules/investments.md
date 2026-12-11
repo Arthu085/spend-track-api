@@ -29,7 +29,9 @@ in Swagger; this document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's records. Investments
+Every route, movements and valuations included, requires abilities on `INVESTMENT` by HTTP method
+(the [financial ability rule](../conventions.md#financial-data-ownership)) and works only on the caller's records; no ability or
+role widens that scope. Investments
 and movements carry `user_id`; investments are looked up by owner and movements inside their owned
 investment, so a foreign record is a `404` (`InvestmentNotFoundError`,
 `InvestmentMovementNotFoundError`) for everyone, including admins. Accounts resolve through
@@ -147,7 +149,7 @@ sortable. Invalid or repeated sorting parameters receive a localized validation 
 ## Report
 
 `GET /investments/reports/list` (`InvestmentsReportsController`, `GenerateInvestmentsReportUseCase`) returns a PDF built on the shared
-[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+[report base](../core.md#pdf-reports). It requires `READ` on `INVESTMENT`, lists only the caller's records, and is
 audited as `Investment.report`.
 
 - **Content.** Name, translated type, contributed, withdrawn, current value, target, progress toward the target, and status. Amounts are in reais; target and progress are `-` without a target.

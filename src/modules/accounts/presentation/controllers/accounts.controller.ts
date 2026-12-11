@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { parseMoney } from '@shared/domain/money';
 import { PaginatedResult } from '@shared/application/dto';
 import { endpoint } from '@shared/presentation/builders';
@@ -22,7 +24,7 @@ import { UpdateAccountDto } from '../dto/input/update-account.dto';
 import { AccountResponseDto } from '../dto/output/account.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's account answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's account answers 404, whatever abilities or roles the caller has.";
 
 @Controller('accounts')
 export class AccountsController {
@@ -37,6 +39,7 @@ export class AccountsController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .successMessage('success.ok')
     .tags('accounts')
     .summary("List the authenticated user's accounts")
@@ -68,6 +71,7 @@ export class AccountsController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .successMessage('success.ok')
     .tags('accounts')
     .summary('Get one of your accounts by uuid')
@@ -89,6 +93,8 @@ export class AccountsController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.ACCOUNT })
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .audit('Account.create')
     .successMessage('success.created')
     .tags('accounts')
@@ -118,6 +124,8 @@ export class AccountsController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.ACCOUNT })
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .audit('Account.update')
     .successMessage('success.updated')
     .tags('accounts')
@@ -158,6 +166,8 @@ export class AccountsController {
 
   @(endpoint()
     .put(':uuid/status')
+    .ability({ action: Action.UPDATE, subject: Subject.ACCOUNT })
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .audit('Account.update_status')
     .successMessage('success.updated')
     .tags('accounts')
@@ -186,6 +196,8 @@ export class AccountsController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.ACCOUNT })
+    .ability({ action: Action.READ, subject: Subject.ACCOUNT })
     .audit('Account.delete')
     .successMessage('success.deleted')
     .tags('accounts')

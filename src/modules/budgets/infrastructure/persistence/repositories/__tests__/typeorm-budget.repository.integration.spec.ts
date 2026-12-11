@@ -13,6 +13,7 @@ import {
   TRANSACTION_MANAGER,
   type TransactionManagerPort,
 } from '@shared/application/ports';
+import { BudgetAlreadyExistsError } from '../../../../domain/errors/budget-already-exists.error';
 import { BudgetCategoryLimitOrmEntity } from '../../entities/budget-category-limit.orm-entity';
 import { BudgetOrmEntity } from '../../entities/budget.orm-entity';
 import { TypeOrmBudgetRepository } from '../typeorm-budget.repository';
@@ -98,12 +99,12 @@ describe('TypeOrmBudgetRepository (integration)', () => {
     ).resolves.toBeNull();
   });
 
-  it('saves exact limits and replaces them on the same row', async () => {
+  it('creates exact limits and replaces them on the same row', async () => {
     const ownerId = await insertUser();
     const groceries = await insertCategory(ownerId, 'Groceries');
     const travel = await insertCategory(ownerId, 'Travel');
 
-    await repository.save(ownerId, '2026-11-01', {
+    await repository.create(ownerId, '2026-11-01', {
       totalLimit: 99999999999999,
       categoryLimits: [
         { category: groceries, limit: 80001 },
@@ -111,12 +112,14 @@ describe('TypeOrmBudgetRepository (integration)', () => {
       ],
     });
 
-    const replaced = await transactionManager.runInTransaction(() =>
-      repository.save(ownerId, '2026-11-01', {
+    const replaced = await transactionManager.runInTransaction(async () => {
+      await repository.findByMonthForUpdate(ownerId, '2026-11-01');
+
+      return repository.replace(ownerId, '2026-11-01', {
         totalLimit: null,
         categoryLimits: [{ category: travel, limit: 20050 }],
-      }),
-    );
+      });
+    });
 
     expect(replaced).toMatchObject({ month: '2026-11-01', totalLimit: null });
     expect(
@@ -133,11 +136,47 @@ describe('TypeOrmBudgetRepository (integration)', () => {
     ).resolves.toBe(1);
   });
 
+  it('rejects a second budget for the same month, even from concurrent transactions', async () => {
+    const ownerId = await insertUser();
+
+    const attempts = await Promise.allSettled(
+      [1000, 2000].map((totalLimit) =>
+        transactionManager.runInTransaction(() =>
+          repository.create(ownerId, '2026-11-01', {
+            totalLimit,
+            categoryLimits: [],
+          }),
+        ),
+      ),
+    );
+
+    const rejected = attempts.filter(
+      (attempt): attempt is PromiseRejectedResult =>
+        attempt.status === 'rejected',
+    );
+
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toBeInstanceOf(BudgetAlreadyExistsError);
+    await expect(
+      dataSource.getRepository(BudgetOrmEntity).count(),
+    ).resolves.toBe(1);
+  });
+
+  it('locks nothing and returns null for a month without a budget', async () => {
+    const ownerId = await insertUser();
+
+    await expect(
+      transactionManager.runInTransaction(() =>
+        repository.findByMonthForUpdate(ownerId, '2026-11-01'),
+      ),
+    ).resolves.toBeNull();
+  });
+
   it('keeps soft-deleted categories on the budget that uses them', async () => {
     const ownerId = await insertUser();
     const groceries = await insertCategory(ownerId, 'Groceries');
 
-    await repository.save(ownerId, '2026-11-01', {
+    await repository.create(ownerId, '2026-11-01', {
       totalLimit: 1000,
       categoryLimits: [{ category: groceries, limit: 500 }],
     });
@@ -155,12 +194,12 @@ describe('TypeOrmBudgetRepository (integration)', () => {
     const owner = await insertUser();
     const other = await insertUser();
 
-    await repository.save(owner, '2026-11-01', {
+    await repository.create(owner, '2026-11-01', {
       totalLimit: 1000,
       categoryLimits: [],
     });
 
-    await repository.save(owner, '2026-12-01', {
+    await repository.create(owner, '2026-12-01', {
       totalLimit: 2000,
       categoryLimits: [],
     });
@@ -182,7 +221,7 @@ describe('TypeOrmBudgetRepository (integration)', () => {
     const ownerId = await insertUser();
     const groceries = await insertCategory(ownerId, 'Groceries');
 
-    await repository.save(ownerId, '2026-11-01', {
+    await repository.create(ownerId, '2026-11-01', {
       totalLimit: null,
       categoryLimits: [{ category: groceries, limit: 500 }],
     });

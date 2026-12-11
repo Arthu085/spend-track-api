@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
 import {
@@ -18,7 +20,7 @@ import { CreditCardInvoiceDetailResponseDto } from '../dto/output/credit-card-in
 import { CreditCardPaymentResponseDto } from '../dto/output/credit-card-payment.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's invoice answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's invoice answers 404, whatever abilities or roles the caller has.";
 
 @Controller('credit-card-invoices')
 export class CreditCardInvoicesController {
@@ -31,6 +33,7 @@ export class CreditCardInvoicesController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary('Get one of your invoices with its charges, refunds, and payments')
@@ -51,6 +54,8 @@ export class CreditCardInvoicesController {
   @(endpoint()
     .post(':uuid/payments')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPayment.create')
     .successMessage('success.created')
     .tags('credit-cards')
@@ -87,6 +92,8 @@ export class CreditCardInvoicesController {
   @(endpoint()
     .post(':uuid/historical-settlements')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPayment.recordHistoricalSettlement')
     .successMessage('success.created')
     .tags('credit-cards')
@@ -125,6 +132,8 @@ export class CreditCardInvoicesController {
 
   @(endpoint()
     .put(':uuid/payments/:paymentUuid/cancellation')
+    .ability({ action: Action.UPDATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCardPayment.cancel')
     .successMessage('success.updated')
     .tags('credit-cards')

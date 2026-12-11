@@ -5,7 +5,10 @@ import { CoreConfigModule } from '@core/config';
 import { DatabaseModule } from '@core/database';
 import { Action } from '@shared/domain/enums/action.enum';
 import { Subject } from '@shared/domain/authorization/subject';
-import { ABILITY_CATALOG } from '../../../domain/catalog/ability-catalog';
+import {
+  ABILITY_CATALOG,
+  ROLE_ABILITY_GRANTS,
+} from '../../../domain/catalog/ability-catalog';
 import { RoleEnum } from '../../../domain/enums/role.enum';
 import { AbilitiesSeeder } from '../abilities.seeder';
 import { RoleAbilitiesSeeder } from '../role-abilities.seeder';
@@ -90,9 +93,12 @@ describe('RoleAbilitiesSeeder (integration)', () => {
     const userGrants = await grantsOf(RoleEnum.USER);
 
     expect(adminGrants).toEqual(ABILITY_CATALOG.map(pairKey).sort());
-    expect(userGrants).toEqual([
-      pairKey({ action: Action.READ, subject: Subject.USER }),
-    ]);
+    expect(userGrants).toEqual(
+      ROLE_ABILITY_GRANTS[RoleEnum.USER].map(pairKey).sort(),
+    );
+    expect(userGrants).toContain(
+      pairKey({ action: Action.CREATE, subject: Subject.ACCOUNT }),
+    );
 
     await runAuthorizationSeeds();
 

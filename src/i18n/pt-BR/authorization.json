@@ -14,6 +14,14 @@
   "subject_label": {
     "user": "Usuário",
     "role": "Papel",
-    "ability": "Permissão"
+    "ability": "Permissão",
+    "account": "Conta",
+    "transaction": "Transação",
+    "transaction_category": "Categoria de transação",
+    "recurrence": "Recorrência",
+    "credit_card": "Cartão de crédito",
+    "investment": "Investimento",
+    "budget": "Orçamento",
+    "dashboard": "Painel"
   }
 }

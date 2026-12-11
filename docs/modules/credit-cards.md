@@ -27,7 +27,9 @@ payloads are in Swagger; this document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's records. Cards,
+Every route, invoices and purchases included, requires abilities on `CREDIT_CARD` by HTTP method
+(the [financial ability rule](../conventions.md#financial-data-ownership)) and works only on the caller's records; no ability or
+role widens that scope. Cards,
 invoices, purchases, refunds, and payments carry `user_id` and every lookup filters by it, so a
 foreign record is a `404` (`CreditCardNotFoundError`, `CreditCardInvoiceNotFoundError`,
 `CreditCardPurchaseNotFoundError`, ...) for everyone, including admins. Refunds and payments are
@@ -159,7 +161,7 @@ computed in memory, so the invoice list has no sorting parameters.
 ## Reports
 
 `CreditCardsReportsController` returns two PDFs built on the shared
-[report base](../core.md#pdf-reports). They require no ability, list only the caller's records, and
+[report base](../core.md#pdf-reports). They require `READ` on `CREDIT_CARD`, list only the caller's records, and
 follow the common rules of every financial report: `orientation` is `LANDSCAPE` (the default) or
 `PORTRAIT`, `timeZone` (an IANA name) is required, at most 2,001 rows are read, no match and more than
 2,000 are a translated `422` without a PDF, and each client IP may request 10 reports per minute.

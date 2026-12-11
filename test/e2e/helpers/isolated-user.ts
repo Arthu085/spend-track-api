@@ -13,12 +13,17 @@ import type { Credentials } from './auth-agent';
 // seed accounts other suites are using: it signs in as a confirmed USER of its own instead.
 export async function createIsolatedUser(
   app: INestApplication,
+  roleNames: RoleEnum[] = [RoleEnum.USER],
 ): Promise<Credentials> {
   const dataSource = app.get<DataSource>(getDataSourceToken());
 
-  const role = await dataSource
-    .getRepository(RoleOrmEntity)
-    .findOneOrFail({ where: { name: RoleEnum.USER } });
+  const roles = await Promise.all(
+    roleNames.map((name) =>
+      dataSource
+        .getRepository(RoleOrmEntity)
+        .findOneOrFail({ where: { name } }),
+    ),
+  );
 
   const credentials: Credentials = {
     email: `isolated-${randomUUID()}@example.com`,
@@ -33,7 +38,7 @@ export async function createIsolatedUser(
       email: credentials.email,
       password: await argon2.hash(credentials.password),
       emailConfirmedAt: new Date(),
-      roles: [role],
+      roles,
     }),
   );
 

@@ -1,4 +1,6 @@
 import { Controller, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { endpoint } from '@shared/presentation/builders';
 import {
   CurrentActor,
@@ -16,11 +18,12 @@ export class DashboardController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.DASHBOARD })
     .successMessage('success.ok')
     .tags('dashboard')
     .summary("Get the authenticated user's monthly financial summary")
     .description(
-      "Available to every authenticated user, without any ability, and always computed from the caller's own records only. Without year and month it opens the preferred default month; perspective overrides the stored spending perspective for this request only. Amounts are decimal strings in BRL.",
+      "Always computed from the caller's own records only, whatever abilities or roles the caller has. Without year and month it opens the preferred default month; perspective overrides the stored spending perspective for this request only. Amounts are decimal strings in BRL.",
     )
     .response(DashboardResponseDto)
     .build())

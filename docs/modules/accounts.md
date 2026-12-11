@@ -20,7 +20,8 @@ payloads are in Swagger; this document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's accounts. Lookups
+Every route requires abilities on `ACCOUNT` by HTTP method (the [financial ability rule](../conventions.md#financial-data-ownership)) and works only on the
+caller's accounts; no ability or role widens that scope. Lookups
 filter by `user_id` in the query, so another user's account is a `404` (`AccountNotFoundError`) for
 everyone, including admins.
 
@@ -110,7 +111,7 @@ parameters receive a localized validation error (`400`).
 ## Report
 
 `GET /accounts/reports/list` (`AccountsReportsController`, `GenerateAccountsReportUseCase`) returns a PDF built on the shared
-[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+[report base](../core.md#pdf-reports). It requires `READ` on `ACCOUNT`, lists only the caller's records, and is
 audited as `Account.report`.
 
 - **Content.** Name, translated type, opening balance date, opening balance, current balance, and status. Amounts are in reais.

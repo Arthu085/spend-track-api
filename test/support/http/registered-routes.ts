@@ -5,13 +5,18 @@ import {
   MODULE_METADATA,
   PATH_METADATA,
 } from '@nestjs/common/constants';
-import { PUBLIC_METADATA_KEY } from '@shared/presentation/metadata';
+import type { AbilityPair } from '@shared/domain/authorization/ability-pair.type';
+import {
+  ABILITY_METADATA_KEY,
+  PUBLIC_METADATA_KEY,
+} from '@shared/presentation/metadata';
 
 export interface RegisteredRoute {
   controller: string;
   handler: string;
   route: string;
   isPublic: boolean;
+  abilities: AbilityPair[];
 }
 
 function joinPath(...parts: string[]): string {
@@ -56,6 +61,10 @@ export function registeredRoutesOf(module: Type): RegisteredRoute[] {
           isPublic:
             Reflect.getMetadata(PUBLIC_METADATA_KEY, prototype[handler]) ===
             true,
+          abilities:
+            (Reflect.getMetadata(ABILITY_METADATA_KEY, prototype[handler]) as
+              | AbilityPair[]
+              | undefined) ?? [],
         };
       });
   });

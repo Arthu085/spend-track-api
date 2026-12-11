@@ -4,9 +4,10 @@ import type { Translate } from '@shared/presentation/decorators';
 import type { AuthenticatedUser } from '@shared/presentation/http';
 import { buildTransactionCategory } from '@test/support/builders/transaction-category.builder';
 import { mockOf } from '@test/support/mocks/mock-of';
+import type { CreateBudgetUseCase } from '../../../application/use-cases/create-budget.use-case';
 import type { DeleteBudgetUseCase } from '../../../application/use-cases/delete-budget.use-case';
 import type { GetBudgetUseCase } from '../../../application/use-cases/get-budget.use-case';
-import type { SaveBudgetUseCase } from '../../../application/use-cases/save-budget.use-case';
+import type { UpdateBudgetUseCase } from '../../../application/use-cases/update-budget.use-case';
 import { BudgetMonthParamsDto } from '../../dto/input/budget-month-params.dto';
 import { SaveBudgetDto } from '../../dto/input/save-budget.dto';
 import { BudgetsController } from '../budgets.controller';
@@ -39,16 +40,18 @@ const budget = {
 
 function build() {
   const get = jest.fn().mockResolvedValue(budget);
-  const save = jest.fn().mockResolvedValue(budget);
+  const create = jest.fn().mockResolvedValue(budget);
+  const update = jest.fn().mockResolvedValue(budget);
   const remove = jest.fn().mockResolvedValue(undefined);
 
   const controller = new BudgetsController(
     mockOf<GetBudgetUseCase>({ execute: get }),
-    mockOf<SaveBudgetUseCase>({ execute: save }),
+    mockOf<CreateBudgetUseCase>({ execute: create }),
+    mockOf<UpdateBudgetUseCase>({ execute: update }),
     mockOf<DeleteBudgetUseCase>({ execute: remove }),
   );
 
-  return { controller, get, save, remove };
+  return { controller, get, create, update, remove };
 }
 
 describe('BudgetsController', () => {
@@ -82,10 +85,32 @@ describe('BudgetsController', () => {
     });
   });
 
-  it('saves exact cents for the caller only', async () => {
-    const { controller, save } = build();
+  it('creates with exact cents for the caller only', async () => {
+    const { controller, create } = build();
 
-    await controller.saveMine(
+    await controller.createMine(
+      { year: 2026, month: 11 },
+      {
+        totalLimit: '1500.25',
+        categoryLimits: [{ categoryUuid: 'groceries', limit: '0.10' }],
+      },
+      actor,
+      translate,
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      ownerId: 17,
+      year: 2026,
+      month: 11,
+      totalLimit: 150025,
+      categoryLimits: [{ categoryUuid: 'groceries', limit: 10 }],
+    });
+  });
+
+  it('replaces with exact cents for the caller only', async () => {
+    const { controller, update } = build();
+
+    await controller.replaceMine(
       { year: 2026, month: 11 },
       {
         totalLimit: null,
@@ -95,7 +120,7 @@ describe('BudgetsController', () => {
       translate,
     );
 
-    expect(save).toHaveBeenCalledWith({
+    expect(update).toHaveBeenCalledWith({
       ownerId: 17,
       year: 2026,
       month: 11,

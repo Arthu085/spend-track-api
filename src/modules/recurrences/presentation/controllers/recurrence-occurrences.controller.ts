@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -18,7 +20,7 @@ import { RecurrenceOccurrenceScheduleDto } from '../dto/input/recurrence-occurre
 import { RecurrenceOccurrenceResponseDto } from '../dto/output/recurrence-occurrence.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's recurrence or occurrence answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's recurrence or occurrence answers 404, whatever abilities or roles the caller has.";
 
 const ENDED_RECURRENCE_NOTE =
   'Also available when the recurrence is ENDED: ending freezes the template and stops generation, not the planned occurrences it kept.';
@@ -39,6 +41,7 @@ export class RecurrenceOccurrencesController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .successMessage('success.ok')
     .tags('recurrences')
     .summary('List the occurrences of one of your recurrences')
@@ -71,6 +74,8 @@ export class RecurrenceOccurrencesController {
 
   @(endpoint()
     .patch(':occurrenceUuid')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('RecurrenceOccurrence.update')
     .successMessage('success.updated')
     .tags('recurrences')
@@ -107,6 +112,8 @@ export class RecurrenceOccurrencesController {
 
   @(endpoint()
     .put(':occurrenceUuid/confirmation')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('RecurrenceOccurrence.confirm')
     .successMessage('success.updated')
     .tags('recurrences')
@@ -146,6 +153,8 @@ export class RecurrenceOccurrencesController {
 
   @(endpoint()
     .put(':occurrenceUuid/cancellation')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('RecurrenceOccurrence.cancel')
     .successMessage('success.updated')
     .tags('recurrences')

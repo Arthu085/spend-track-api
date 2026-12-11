@@ -3,14 +3,25 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TransactionCategoryMapper } from '@modules/transaction-categories/persistence';
 import { formatMoney, parseMoney } from '@shared/domain/money';
-import { BaseTransactionalRepository } from '@shared/infrastructure/persistence';
+import {
+  BaseTransactionalRepository,
+  isUniqueViolation,
+} from '@shared/infrastructure/persistence';
+import { BudgetAlreadyExistsError } from '../../../domain/errors/budget-already-exists.error';
 import type {
+  BudgetCategoryLimit,
   BudgetRepository,
   BudgetValues,
   StoredBudget,
 } from '../../../domain/repositories/budget.repository';
 import { BudgetCategoryLimitOrmEntity } from '../entities/budget-category-limit.orm-entity';
 import { BudgetOrmEntity } from '../entities/budget.orm-entity';
+
+const BUDGET_MONTH_UNIQUE_INDEX = 'uq_budgets_user_id_month';
+
+function toAmount(value: number | null): string | null {
+  return value === null ? null : formatMoney(value);
+}
 
 function toStored(orm: BudgetOrmEntity): StoredBudget {
   return {
@@ -59,25 +70,67 @@ export class TypeOrmBudgetRepository
     return row ? toStored(row) : null;
   }
 
-  async save(
+  async findByMonthForUpdate(
+    ownerId: number,
+    month: string,
+  ): Promise<StoredBudget | null> {
+    await this.repository
+      .createQueryBuilder('budget')
+      .select('budget.id')
+      .where('budget.userId = :ownerId', { ownerId })
+      .andWhere('budget.month = :month', { month })
+      .setLock('for_no_key_update')
+      .getOne();
+
+    return this.findByMonth(ownerId, month);
+  }
+
+  async create(
     ownerId: number,
     month: string,
     values: BudgetValues,
   ): Promise<StoredBudget> {
-    await this.repository.upsert(
-      {
+    try {
+      await this.repository.insert({
         userId: ownerId,
         month,
-        totalLimit:
-          values.totalLimit === null ? null : formatMoney(values.totalLimit),
-        updatedAt: new Date(),
-      },
-      {
-        conflictPaths: ['userId', 'month'],
-        skipUpdateIfNoValuesChanged: false,
-      },
+        totalLimit: toAmount(values.totalLimit),
+      });
+    } catch (error) {
+      if (isUniqueViolation(error, BUDGET_MONTH_UNIQUE_INDEX)) {
+        throw new BudgetAlreadyExistsError();
+      }
+
+      throw error;
+    }
+
+    return this.writeCategoryLimits(ownerId, month, values.categoryLimits);
+  }
+
+  async replace(
+    ownerId: number,
+    month: string,
+    values: BudgetValues,
+  ): Promise<StoredBudget> {
+    await this.repository.update(
+      { userId: ownerId, month },
+      { totalLimit: toAmount(values.totalLimit), updatedAt: new Date() },
     );
 
+    return this.writeCategoryLimits(ownerId, month, values.categoryLimits);
+  }
+
+  async delete(ownerId: number, month: string): Promise<boolean> {
+    const result = await this.repository.delete({ userId: ownerId, month });
+
+    return (result.affected ?? 0) > 0;
+  }
+
+  private async writeCategoryLimits(
+    ownerId: number,
+    month: string,
+    categoryLimits: BudgetCategoryLimit[],
+  ): Promise<StoredBudget> {
     const budget = await this.repository.findOneOrFail({
       where: { userId: ownerId, month },
     });
@@ -88,9 +141,9 @@ export class TypeOrmBudgetRepository
 
     await limits.delete({ budgetId: budget.id });
 
-    if (values.categoryLimits.length > 0) {
+    if (categoryLimits.length > 0) {
       await limits.insert(
-        values.categoryLimits.map(({ category, limit }) => ({
+        categoryLimits.map(({ category, limit }) => ({
           budgetId: budget.id,
           categoryId: category.id,
           amount: formatMoney(limit),
@@ -105,11 +158,5 @@ export class TypeOrmBudgetRepository
     }
 
     return saved;
-  }
-
-  async delete(ownerId: number, month: string): Promise<boolean> {
-    const result = await this.repository.delete({ userId: ownerId, month });
-
-    return (result.affected ?? 0) > 0;
   }
 }

@@ -8,6 +8,7 @@ import type { TransactionManagerPort } from '@shared/application/ports';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { buildTransactionCategory } from '@test/support/builders/transaction-category.builder';
 import { mockOf } from '@test/support/mocks/mock-of';
+import { BudgetAlreadyExistsError } from '../../../domain/errors/budget-already-exists.error';
 import { BudgetCategoryNotExpenseError } from '../../../domain/errors/budget-category-not-expense.error';
 import { BudgetNotFoundError } from '../../../domain/errors/budget-not-found.error';
 import { EmptyBudgetError } from '../../../domain/errors/empty-budget.error';
@@ -15,9 +16,10 @@ import type {
   BudgetRepository,
   StoredBudget,
 } from '../../../domain/repositories/budget.repository';
+import { CreateBudgetUseCase } from '../create-budget.use-case';
 import { DeleteBudgetUseCase } from '../delete-budget.use-case';
 import { GetBudgetUseCase } from '../get-budget.use-case';
-import { SaveBudgetUseCase } from '../save-budget.use-case';
+import { UpdateBudgetUseCase } from '../update-budget.use-case';
 
 const transactionManager: TransactionManagerPort = {
   runInTransaction: <T>(work: () => Promise<T>): Promise<T> => work(),
@@ -70,38 +72,47 @@ describe('GetBudgetUseCase', () => {
   });
 });
 
-describe('SaveBudgetUseCase', () => {
+type Category = ReturnType<typeof buildTransactionCategory>;
+
+function persistedAs() {
+  return jest
+    .fn()
+    .mockImplementation((_: number, month: string, values: object) =>
+      Promise.resolve({ month, ...values, updatedAt: new Date() }),
+    );
+}
+
+function visibleCategories(visible: Record<string, Category>) {
+  return jest
+    .fn()
+    .mockImplementation((uuid: string) =>
+      Promise.resolve(visible[uuid] ?? null),
+    );
+}
+
+describe('CreateBudgetUseCase', () => {
   function build(
     current: StoredBudget | null,
-    visible: Record<string, ReturnType<typeof buildTransactionCategory>> = {},
+    visible: Record<string, Category> = {},
   ) {
-    const save = jest
-      .fn()
-      .mockImplementation((_: number, month: string, values: object) =>
-        Promise.resolve({ month, ...values, updatedAt: new Date() }),
-      );
+    const create = persistedAs();
+    const findVisibleByUuid = visibleCategories(visible);
 
-    const findVisibleByUuid = jest
-      .fn()
-      .mockImplementation((uuid: string) =>
-        Promise.resolve(visible[uuid] ?? null),
-      );
-
-    const useCase = new SaveBudgetUseCase(
+    const useCase = new CreateBudgetUseCase(
       mockOf<BudgetRepository>({
         findByMonth: jest.fn().mockResolvedValue(current),
-        save,
+        create,
       }),
       mockOf<TransactionCategoryRepository>({ findVisibleByUuid }),
       transactionManager,
     );
 
-    return { useCase, save, findVisibleByUuid };
+    return { useCase, create, findVisibleByUuid };
   }
 
-  it('replaces the month with the overall and category limits', async () => {
+  it('creates the month with the overall and category limits', async () => {
     const travel = buildTransactionCategory({ id: 9, uuid: 'travel' });
-    const { useCase, save, findVisibleByUuid } = build(null, { travel });
+    const { useCase, create, findVisibleByUuid } = build(null, { travel });
 
     const budget = await useCase.execute({
       ownerId: 4,
@@ -112,7 +123,7 @@ describe('SaveBudgetUseCase', () => {
     });
 
     expect(findVisibleByUuid).toHaveBeenCalledWith('travel', 4);
-    expect(save).toHaveBeenCalledWith(4, '2026-12-01', {
+    expect(create).toHaveBeenCalledWith(4, '2026-12-01', {
       totalLimit: 250000,
       categoryLimits: [{ category: travel, limit: 50000 }],
     });
@@ -120,7 +131,7 @@ describe('SaveBudgetUseCase', () => {
   });
 
   it('accepts category limits without an overall limit', async () => {
-    const { useCase, save } = build(null, { groceries });
+    const { useCase, create } = build(null, { groceries });
 
     await useCase.execute({
       ownerId: 4,
@@ -130,14 +141,32 @@ describe('SaveBudgetUseCase', () => {
       categoryLimits: [{ categoryUuid: 'groceries', limit: 100 }],
     });
 
-    expect(save).toHaveBeenCalledWith(4, '2026-12-01', {
+    expect(create).toHaveBeenCalledWith(4, '2026-12-01', {
       totalLimit: null,
       categoryLimits: [{ category: groceries, limit: 100 }],
     });
   });
 
+  it('rejects a month that already has a budget', async () => {
+    const { useCase, create, findVisibleByUuid } = build(stored, {
+      groceries,
+    });
+
+    await expect(
+      useCase.execute({
+        ownerId: 4,
+        year: 2026,
+        month: 11,
+        totalLimit: 1000,
+        categoryLimits: [{ categoryUuid: 'groceries', limit: 100 }],
+      }),
+    ).rejects.toBeInstanceOf(BudgetAlreadyExistsError);
+    expect(findVisibleByUuid).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('rejects a budget without any limit', async () => {
-    const { useCase, save } = build(null);
+    const { useCase, create } = build(null);
 
     await expect(
       useCase.execute({
@@ -148,7 +177,7 @@ describe('SaveBudgetUseCase', () => {
         categoryLimits: [],
       }),
     ).rejects.toBeInstanceOf(EmptyBudgetError);
-    expect(save).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("answers not found for a category the caller cannot see, such as another user's", async () => {
@@ -184,7 +213,7 @@ describe('SaveBudgetUseCase', () => {
     ).rejects.toBeInstanceOf(BudgetCategoryNotExpenseError);
   });
 
-  it('rejects a newly added inactive category', async () => {
+  it('rejects an inactive category', async () => {
     const archived = buildTransactionCategory({
       uuid: 'archived',
       status: RecordStatus.INACTIVE,
@@ -202,6 +231,97 @@ describe('SaveBudgetUseCase', () => {
       }),
     ).rejects.toBeInstanceOf(InactiveTransactionCategoryError);
   });
+});
+
+describe('UpdateBudgetUseCase', () => {
+  function build(
+    current: StoredBudget | null,
+    visible: Record<string, Category> = {},
+  ) {
+    const replace = persistedAs();
+    const findVisibleByUuid = visibleCategories(visible);
+    const findByMonthForUpdate = jest.fn().mockResolvedValue(current);
+
+    const useCase = new UpdateBudgetUseCase(
+      mockOf<BudgetRepository>({ findByMonthForUpdate, replace }),
+      mockOf<TransactionCategoryRepository>({ findVisibleByUuid }),
+      transactionManager,
+    );
+
+    return { useCase, replace, findVisibleByUuid, findByMonthForUpdate };
+  }
+
+  it('locks the month and replaces its limits', async () => {
+    const travel = buildTransactionCategory({ id: 9, uuid: 'travel' });
+
+    const { useCase, replace, findByMonthForUpdate } = build(stored, {
+      travel,
+    });
+
+    const budget = await useCase.execute({
+      ownerId: 4,
+      year: 2026,
+      month: 11,
+      totalLimit: null,
+      categoryLimits: [{ categoryUuid: 'travel', limit: 50000 }],
+    });
+
+    expect(findByMonthForUpdate).toHaveBeenCalledWith(4, '2026-11-01');
+    expect(replace).toHaveBeenCalledWith(4, '2026-11-01', {
+      totalLimit: null,
+      categoryLimits: [{ category: travel, limit: 50000 }],
+    });
+    expect(budget.period).toEqual({ year: 2026, month: 11 });
+  });
+
+  it('answers not found when the month has no budget', async () => {
+    const { useCase, replace } = build(null, { groceries });
+
+    await expect(
+      useCase.execute({
+        ownerId: 4,
+        year: 2026,
+        month: 12,
+        totalLimit: 1000,
+        categoryLimits: [{ categoryUuid: 'groceries', limit: 100 }],
+      }),
+    ).rejects.toBeInstanceOf(BudgetNotFoundError);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('rejects a budget without any limit', async () => {
+    const { useCase, findByMonthForUpdate } = build(stored);
+
+    await expect(
+      useCase.execute({
+        ownerId: 4,
+        year: 2026,
+        month: 11,
+        totalLimit: null,
+        categoryLimits: [],
+      }),
+    ).rejects.toBeInstanceOf(EmptyBudgetError);
+    expect(findByMonthForUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects a newly added inactive category', async () => {
+    const archived = buildTransactionCategory({
+      uuid: 'archived',
+      status: RecordStatus.INACTIVE,
+    });
+
+    const { useCase } = build(stored, { archived });
+
+    await expect(
+      useCase.execute({
+        ownerId: 4,
+        year: 2026,
+        month: 11,
+        totalLimit: 1000,
+        categoryLimits: [{ categoryUuid: 'archived', limit: 100 }],
+      }),
+    ).rejects.toBeInstanceOf(InactiveTransactionCategoryError);
+  });
 
   it('keeps a category already in the month even after it was archived', async () => {
     const archived = buildTransactionCategory({
@@ -210,7 +330,7 @@ describe('SaveBudgetUseCase', () => {
       status: RecordStatus.INACTIVE,
     });
 
-    const { useCase, save, findVisibleByUuid } = build({
+    const { useCase, replace, findVisibleByUuid } = build({
       ...stored,
       categoryLimits: [{ category: archived, limit: 80000 }],
     });
@@ -224,7 +344,7 @@ describe('SaveBudgetUseCase', () => {
     });
 
     expect(findVisibleByUuid).not.toHaveBeenCalled();
-    expect(save).toHaveBeenCalledWith(4, '2026-11-01', {
+    expect(replace).toHaveBeenCalledWith(4, '2026-11-01', {
       totalLimit: 300000,
       categoryLimits: [{ category: archived, limit: 90000 }],
     });

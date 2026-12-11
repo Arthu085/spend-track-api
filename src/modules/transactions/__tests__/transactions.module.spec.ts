@@ -27,7 +27,7 @@ describe('TransactionsModule routes', () => {
       ],
       [
         'TransactionConfirmationsController',
-        'POST /transactions/bulk-confirmation',
+        'PUT /transactions/bulk-confirmation',
         false,
       ],
       ['TransactionsController', 'GET /transactions', false],
