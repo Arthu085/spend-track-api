@@ -193,7 +193,9 @@ transaction with a shared `EntityManager`. A failing seeder rolls back the whole
 as `Seeder "<name>" failed` with the original error as `cause`. Seeders are idempotent and only
 insert what is missing, so `seed:prod` is safe on every deployment and required on the first one and
 on releases that add roles or abilities. What they seed is in
-[`PROJECT.md`](PROJECT.md#seeded-data).
+[`PROJECT.md`](PROJECT.md#seeded-data). Seeds never change the grants of an existing role other than
+`ADMIN`; a changed default for one is delivered once by a data migration
+([authorization seeds](modules/authorization.md#seeds)).
 
 ### Initial administrator
 

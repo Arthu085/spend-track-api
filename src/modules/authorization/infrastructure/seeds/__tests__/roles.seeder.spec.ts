@@ -89,7 +89,14 @@ describe('RolesSeeder', () => {
 
     expect(abilityFind).toHaveBeenCalledTimes(1);
     expect(abilityFind).toHaveBeenCalledWith({
-      where: [{ action: Action.READ, subject: Subject.USER }],
+      where: ROLE_ABILITY_GRANTS[RoleEnum.USER].map(({ action, subject }) => ({
+        action,
+        subject,
+      })),
+    });
+    expect(abilityFind.mock.calls[0][0].where).toContainEqual({
+      action: Action.CREATE,
+      subject: Subject.ACCOUNT,
     });
   });
 
@@ -125,9 +132,13 @@ describe('RolesSeeder', () => {
 
     await new RolesSeeder().run(manager);
 
-    expect(rows.find((row) => row.name === RoleEnum.USER)?.abilities).toEqual(
-      [],
+    const abilities = rows.find((row) => row.name === RoleEnum.USER)
+      ?.abilities as Array<{ id: number }>;
+
+    expect(abilities).toHaveLength(
+      ROLE_ABILITY_GRANTS[RoleEnum.USER].length - 1,
     );
+    expect(abilities.map(({ id }) => id)).not.toContain(1);
   });
 
   it('fails when default abilities of a new role have not been seeded yet', async () => {

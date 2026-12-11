@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types';
-import { ABILITY_CATALOG } from '@modules/authorization/domain/catalog/ability-catalog';
+import {
+  ABILITY_CATALOG,
+  ROLE_ABILITY_GRANTS,
+} from '@modules/authorization/domain/catalog/ability-catalog';
+import { RoleEnum } from '@modules/authorization/domain/enums/role.enum';
 import { Action } from '@shared/domain/enums/action.enum';
 import { type AuthAgent, createAuthAgent } from './helpers/auth-agent';
 import { createTestApp } from './helpers/create-test-app';
@@ -22,6 +26,19 @@ const PT_BR = {
     UPDATE: 'Atualizar',
     DELETE: 'Excluir',
   },
+  subjectLabels: {
+    USER: 'Usuário',
+    ROLE: 'Papel',
+    ABILITY: 'Permissão',
+    ACCOUNT: 'Conta',
+    TRANSACTION: 'Transação',
+    TRANSACTION_CATEGORY: 'Categoria de transação',
+    RECURRENCE: 'Recorrência',
+    CREDIT_CARD: 'Cartão de crédito',
+    INVESTMENT: 'Investimento',
+    BUDGET: 'Orçamento',
+    DASHBOARD: 'Painel',
+  },
 };
 
 const EN = {
@@ -36,6 +53,19 @@ const EN = {
     READ: 'Read',
     UPDATE: 'Update',
     DELETE: 'Delete',
+  },
+  subjectLabels: {
+    USER: 'User',
+    ROLE: 'Role',
+    ABILITY: 'Ability',
+    ACCOUNT: 'Account',
+    TRANSACTION: 'Transaction',
+    TRANSACTION_CATEGORY: 'Transaction category',
+    RECURRENCE: 'Recurrence',
+    CREDIT_CARD: 'Credit card',
+    INVESTMENT: 'Investment',
+    BUDGET: 'Budget',
+    DASHBOARD: 'Dashboard',
   },
 };
 
@@ -165,10 +195,15 @@ describe('Authorization (Roles + Abilities) (e2e)', () => {
         PT_BR.actionLabels[ability.action as keyof typeof PT_BR.actionLabels];
 
       expect(ability.actionLabel).toBe(expectedLabel);
+      expect(ability.subjectLabel).toBe(
+        PT_BR.subjectLabels[
+          ability.subject as keyof typeof PT_BR.subjectLabels
+        ],
+      );
     }
   });
 
-  it('localizes actionLabel on the ability catalog to English via the x-lang header', async () => {
+  it('localizes actionLabel and subjectLabel on the ability catalog to English via the x-lang header', async () => {
     const response = await agent
       .get('/api/abilities')
       .set('x-lang', 'en')
@@ -181,6 +216,9 @@ describe('Authorization (Roles + Abilities) (e2e)', () => {
         EN.actionLabels[ability.action as keyof typeof EN.actionLabels];
 
       expect(ability.actionLabel).toBe(expectedLabel);
+      expect(ability.subjectLabel).toBe(
+        EN.subjectLabels[ability.subject as keyof typeof EN.subjectLabels],
+      );
     }
   });
 
@@ -203,16 +241,20 @@ describe('Authorization (Roles + Abilities) (e2e)', () => {
     expect(body.meta.message).toBe(PT_BR.ok);
   });
 
-  it('gets each seeded role by uuid with its full grant set (ADMIN: full catalog, USER: one pair)', async () => {
+  it('gets each seeded role by uuid with its full grant set (ADMIN: full catalog, USER: its defaults)', async () => {
     const admin = await getRoleDetailByName('ADMIN');
     const user = await getRoleDetailByName('USER');
 
     expect(admin.abilities).toHaveLength(ABILITY_CATALOG.length);
-    expect(user.abilities).toHaveLength(1);
-    expect(user.abilities[0]).toMatchObject({
-      action: Action.READ,
-      subject: 'USER',
-    });
+    expect(
+      user.abilities
+        .map(({ action, subject }) => `${action}:${subject}`)
+        .sort(),
+    ).toEqual(
+      ROLE_ABILITY_GRANTS[RoleEnum.USER]
+        .map(({ action, subject }) => `${action}:${subject}`)
+        .sort(),
+    );
   });
 
   it('gets a single role by uuid', async () => {
@@ -300,10 +342,11 @@ describe('Authorization (Roles + Abilities) (e2e)', () => {
   it('replaces a role’s ability grants (idempotent no-op against its seeded baseline)', async () => {
     const user = await getRoleByName('USER');
 
-    // Seeded baseline: USER gets exactly READ + User. Sent explicitly rather
-    // than derived from the live read, which would round-trip a drifted grant
-    // set as a passing no-op.
-    const seededPairs = [{ action: Action.READ, subject: 'USER' }];
+    // Seeded baseline: the USER defaults from the catalog. Sent explicitly
+    // rather than derived from the live read, which would round-trip a drifted
+    // grant set as a passing no-op. Other suites share the role, so the grant
+    // set must stay the defaults.
+    const seededPairs = ROLE_ABILITY_GRANTS[RoleEnum.USER];
 
     const response = await agent
       .patch(`/api/roles/${user.uuid}/abilities`)
@@ -312,11 +355,10 @@ describe('Authorization (Roles + Abilities) (e2e)', () => {
 
     const body = response.body as EnvelopeBody<RoleDetailShape>;
 
-    expect(body.data.abilities).toHaveLength(1);
-    expect(body.data.abilities[0]).toMatchObject({
-      action: Action.READ,
-      subject: 'USER',
-    });
+    expect(body.data.abilities).toHaveLength(seededPairs.length);
+    expect(body.data.abilities).toContainEqual(
+      expect.objectContaining({ action: Action.READ, subject: 'USER' }),
+    );
     expect(body.meta.message).toBe(PT_BR.updated);
   });
 

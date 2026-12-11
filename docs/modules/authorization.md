@@ -102,11 +102,27 @@ transaction and throw when a prerequisite is missing. They are idempotent and **
 they insert what is missing and never delete or reset a grant, so runtime changes survive every
 re-seed, including the Compose `api` start.
 
-Default grants (`ROLE_ABILITY_GRANTS`): `ADMIN` gets the full catalog, `USER` only `(READ, USER)`.
+Default grants (`ROLE_ABILITY_GRANTS`): `ADMIN` gets the full catalog, `USER` `(READ, USER)` and all
+four actions on every financial subject (32 pairs).
 
 - **`RolesSeeder` applies a role's defaults only when it creates the role.** Existing roles, including
   ones whose grants were edited or emptied, are left untouched, so a changed default for a non-`ADMIN`
-  role reaches only fresh databases; existing ones are updated through the endpoint.
+  role reaches only fresh databases through the seeds.
+- **A changed default for an existing non-`ADMIN` role is delivered once by a data migration.** Seeds
+  keep no history and run on every deployment, so a seeder that granted defaults to existing roles
+  would re-add a grant an administrator revoked. A migration is recorded in `migrations` and runs
+  exactly once per database: it inserts the new abilities if missing and grants them to the role if
+  the role exists, skipping inactive or deleted abilities, and a later revocation is never undone. It
+  lists its pairs literally instead of importing the catalog, which keeps changing. On a fresh
+  database the role does not exist yet, the grant is a no-op, and `RolesSeeder` creates the role with
+  the new defaults. `ADMIN` is left to `RoleAbilitiesSeeder`. Example:
+  `1796999542279-grant-financial-abilities-to-user-role.ts` granted the financial abilities to `USER`;
+  its `down()` deletes those abilities, which also removes their grants.
+- **New subjects need a usable enum.** The generated migration adds `Subject` values with
+  `ALTER TYPE ... ADD VALUE`, and PostgreSQL rejects a value added that way until its transaction
+  commits, while every pending migration shares one transaction. A data migration that inserts
+  abilities for new subjects therefore first recreates `abilities_subject_enum` with the same values,
+  which leaves the schema unchanged.
 - **`RoleAbilitiesSeeder` tops up `ADMIN`** with any catalog ability it lacks. Because `ADMIN`'s
   grants cannot change at runtime, this is how a new catalog ability reaches `ADMIN` in an existing
   database.
