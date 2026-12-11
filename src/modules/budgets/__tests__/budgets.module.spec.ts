@@ -16,6 +16,7 @@ describe('BudgetsModule routes', () => {
       ]),
     ).toEqual([
       ['BudgetsController', 'GET /budgets/:year/:month', false],
+      ['BudgetsController', 'POST /budgets/:year/:month', false],
       ['BudgetsController', 'PUT /budgets/:year/:month', false],
       ['BudgetsController', 'DELETE /budgets/:year/:month', false],
     ]);

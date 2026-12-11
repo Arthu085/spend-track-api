@@ -7,7 +7,9 @@
 
 `GET /dashboard` returns the caller's monthly financial summary. It owns no table: it reads the
 caller's accounts, preferences, transactions, credit cards, planned recurring card charges, budgets, and investments through their modules' ports. Routes and payloads are
-in Swagger; this document covers the rules behind them.
+in Swagger; this document covers the rules behind them. It requires `READ` on `DASHBOARD` only, not
+the abilities of the modules it reads (the [financial ability rule](../conventions.md#financial-data-ownership)), and no ability or role
+widens it to another user's records.
 
 ## Period
 

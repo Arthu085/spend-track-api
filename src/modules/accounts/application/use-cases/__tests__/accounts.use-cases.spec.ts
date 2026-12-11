@@ -166,7 +166,7 @@ describe('accounts use-cases', () => {
     });
 
     // Another user's account is reported exactly like a missing one, so its
-    // existence never leaks, whatever the caller's roles.
+    // existence never leaks, whatever abilities or roles the caller has.
     it('reports an account outside the caller ownership as not found', async () => {
       const { port } = buildRepository(null);
 

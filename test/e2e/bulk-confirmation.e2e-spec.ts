@@ -153,7 +153,7 @@ describe('Bulk transaction confirmation (e2e)', () => {
     items: Array<{ uuid: string; completedOn?: string }>,
   ) {
     return wallet.agent
-      .post('/api/transactions/bulk-confirmation')
+      .put('/api/transactions/bulk-confirmation')
       .send({ items });
   }
 

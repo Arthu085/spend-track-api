@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -29,7 +31,7 @@ import { CreditCardInvoiceListResponseDto } from '../dto/output/credit-card-invo
 import { CreditCardResponseDto } from '../dto/output/credit-card.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's card answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's card answers 404, whatever abilities or roles the caller has.";
 
 @Controller('credit-cards')
 export class CreditCardsController {
@@ -46,6 +48,7 @@ export class CreditCardsController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary("List the authenticated user's credit cards")
@@ -76,6 +79,7 @@ export class CreditCardsController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary('Get one of your credit cards by uuid')
@@ -96,6 +100,7 @@ export class CreditCardsController {
 
   @(endpoint()
     .get(':uuid/invoices')
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary('List the invoices of one of your credit cards')
@@ -125,6 +130,7 @@ export class CreditCardsController {
 
   @(endpoint()
     .get(':uuid/pending-operations')
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .successMessage('success.ok')
     .tags('credit-cards')
     .summary('Summarize the planned operations of one of your credit cards')
@@ -146,6 +152,8 @@ export class CreditCardsController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCard.create')
     .successMessage('success.created')
     .tags('credit-cards')
@@ -175,6 +183,8 @@ export class CreditCardsController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCard.update')
     .successMessage('success.updated')
     .tags('credit-cards')
@@ -209,6 +219,8 @@ export class CreditCardsController {
 
   @(endpoint()
     .put(':uuid/status')
+    .ability({ action: Action.UPDATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCard.update_status')
     .successMessage('success.updated')
     .tags('credit-cards')
@@ -242,6 +254,8 @@ export class CreditCardsController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
     .audit('CreditCard.delete')
     .successMessage('success.deleted')
     .tags('credit-cards')

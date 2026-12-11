@@ -1,5 +1,7 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
 import { InvestmentMovementResponseDto } from '@modules/investments/presentation';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
 import {
@@ -24,6 +26,7 @@ export class RecurrenceSavingPlansController {
 
   @(endpoint()
     .get('saving-plans')
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .successMessage('success.ok')
     .tags('recurrences')
     .summary('Compute the saving plans of a month')
@@ -51,6 +54,8 @@ export class RecurrenceSavingPlansController {
   @(endpoint()
     .post(':uuid/additional-contributions')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('Recurrence.acceptAdditionalContribution')
     .successMessage('success.created')
     .tags('recurrences')

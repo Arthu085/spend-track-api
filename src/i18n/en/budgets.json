@@ -1,6 +1,7 @@
 {
   "errors": {
     "budget_not_found": "This month has no budget",
+    "budget_already_exists": "This month already has a budget; edit it instead",
     "empty_budget": "Set an overall limit or at least one category limit; delete the budget to remove it",
     "category_not_expense": "Budgets only accept expense categories"
   }

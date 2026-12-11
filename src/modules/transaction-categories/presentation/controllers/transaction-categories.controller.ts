@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { endpoint } from '@shared/presentation/builders';
 import {
@@ -22,7 +24,7 @@ import { UpdateTransactionCategoryDto } from '../dto/input/update-transaction-ca
 import { TransactionCategoryResponseDto } from '../dto/output/transaction-category.response';
 
 const VISIBILITY_NOTE =
-  "Global transaction categories are visible to everyone; personal ones only to their owner, so another user's personal transaction category answers 404 whatever the caller's roles.";
+  "Global transaction categories are visible to everyone; personal ones only to their owner, so another user's personal transaction category answers 404 whatever abilities or roles the caller has.";
 
 @Controller('transaction-categories')
 export class TransactionCategoriesController {
@@ -37,6 +39,7 @@ export class TransactionCategoriesController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .successMessage('success.ok')
     .tags('transaction-categories')
     .summary('List the global transaction categories and your personal ones')
@@ -70,6 +73,7 @@ export class TransactionCategoriesController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .successMessage('success.ok')
     .tags('transaction-categories')
     .summary('Get a global or personal transaction category by uuid')
@@ -91,6 +95,8 @@ export class TransactionCategoriesController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.TRANSACTION_CATEGORY })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .audit('TransactionCategory.create')
     .successMessage('success.created')
     .tags('transaction-categories')
@@ -115,6 +121,8 @@ export class TransactionCategoriesController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.TRANSACTION_CATEGORY })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .audit('TransactionCategory.update')
     .successMessage('success.updated')
     .tags('transaction-categories')
@@ -149,6 +157,8 @@ export class TransactionCategoriesController {
 
   @(endpoint()
     .put(':uuid/status')
+    .ability({ action: Action.UPDATE, subject: Subject.TRANSACTION_CATEGORY })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .audit('TransactionCategory.update_status')
     .successMessage('success.updated')
     .tags('transaction-categories')
@@ -183,6 +193,8 @@ export class TransactionCategoriesController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.TRANSACTION_CATEGORY })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION_CATEGORY })
     .audit('TransactionCategory.delete')
     .successMessage('success.deleted')
     .tags('transaction-categories')

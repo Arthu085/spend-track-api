@@ -16,8 +16,9 @@ document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's budget of the month
-in the path (`/budgets/:year/:month`). Lookups filter by `user_id`, so an admin reading a month sees
+Every route requires abilities on `BUDGET` by HTTP method (the [financial ability rule](../conventions.md#financial-data-ownership):
+`POST` creates a month with `CREATE`, `PUT` replaces it with `UPDATE`) and works only on the
+caller's budget of the month in the path (`/budgets/:year/:month`). Lookups filter by `user_id`, so an admin reading a month sees
 their own budget, never another user's. Categories resolve through the owner-scoped lookup of
 `transaction-categories`, so another user's personal category is a `404`
 (`TransactionCategoryNotFoundError`).
@@ -40,15 +41,19 @@ their own budget, never another user's. Categories resolve through the owner-sco
   budget has none (there is no carry-over). The client copies the previous month to prefill a new
   one.
 - `GET` returns a null `totalLimit`, no category limits, and a null `updatedAt` for a month without a
-  budget. `PUT` creates or fully replaces the month's limits. `DELETE` removes them, or answers
+  budget. `POST` creates the month's limits, or answers `BudgetAlreadyExistsError` (`409`) when the
+  month already has a budget. `PUT` fully replaces them, and `DELETE` removes them; both answer
   `BudgetNotFoundError` (`404`) when the month has none.
 
 ## Persistence
 
 Budgets are plans, not financial history, so both tables extend `BaseTechnicalOrmEntity` like
-`user_preferences`: no status or soft delete. `PUT` upserts the `(user_id, month)` row, which locks
-it, then replaces its category limits in the same transaction, so concurrent saves of one month apply
-one after the other. Deleting a budget cascades to its category limits; transactions never change.
+`user_preferences`: no status or soft delete. `POST` inserts the `(user_id, month)` row, and the
+repository maps a violation of `uq_budgets_user_id_month` to `BudgetAlreadyExistsError`, so of
+concurrent creates of one month only the first succeeds. `PUT` locks the month's row
+(`FOR NO KEY UPDATE`) before reading it, then replaces its category limits in the same transaction,
+so concurrent saves of one month apply one after the other. Deleting a budget cascades to its
+category limits; transactions never change.
 
 ## Configuration
 

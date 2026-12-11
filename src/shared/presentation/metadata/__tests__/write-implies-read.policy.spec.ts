@@ -2,8 +2,16 @@ import 'reflect-metadata';
 import { Action } from '@shared/domain/enums/action.enum';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import type { Type } from '@nestjs/common';
+import { AccountsModule } from '@modules/accounts/accounts.module';
 import { AuthModule } from '@modules/auth/auth.module';
 import { AuthorizationModule } from '@modules/authorization/authorization.module';
+import { BudgetsModule } from '@modules/budgets/budgets.module';
+import { CreditCardsModule } from '@modules/credit-cards/credit-cards.module';
+import { DashboardModule } from '@modules/dashboard/dashboard.module';
+import { InvestmentsModule } from '@modules/investments/investments.module';
+import { RecurrencesModule } from '@modules/recurrences/recurrences.module';
+import { TransactionCategoriesModule } from '@modules/transaction-categories/transaction-categories.module';
+import { TransactionsModule } from '@modules/transactions/transactions.module';
 import { UsersModule } from '@modules/users/users.module';
 import { ABILITY_METADATA_KEY } from '../metadata-keys';
 import type { AbilityPair } from '../../../domain/authorization/ability-pair.type';
@@ -22,6 +30,14 @@ const controllersUnderTest: ControllerUnderTest[] = [
   UsersModule,
   AuthModule,
   AuthorizationModule,
+  AccountsModule,
+  TransactionsModule,
+  TransactionCategoriesModule,
+  RecurrencesModule,
+  CreditCardsModule,
+  InvestmentsModule,
+  BudgetsModule,
+  DashboardModule,
 ]
   .flatMap(
     (module) =>
