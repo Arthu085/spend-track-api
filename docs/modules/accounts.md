@@ -107,6 +107,19 @@ internal id descending to break ties before pagination. Sorting uses stored valu
 translated labels; the computed current balance is not sortable. Invalid or repeated sorting
 parameters receive a localized validation error (`400`).
 
+## Report
+
+`GET /accounts/reports/list` (`AccountsReportsController`, `GenerateAccountsReportUseCase`) returns a PDF built on the shared
+[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+audited as `Account.report`.
+
+- **Content.** Name, translated type, opening balance date, opening balance, current balance, and status. Amounts are in reais.
+- **Filters** combine with AND. Without any, every active account is included. `type` matches like the list, and `includeInactive=true` adds inactive accounts.
+- **Order.** Name, sorted in the use-case with the internal id breaking ties, because the database collation sorts accented letters after `z`.
+- **Common rules.** `orientation` is `LANDSCAPE` (the default) or `PORTRAIT`, and `timeZone` (an IANA
+  name) is required and used for the issue date. The query reads at most 2,001 rows; no match and more
+  than 2,000 are a translated `422` without a PDF. Each client IP may request 10 reports per minute.
+
 ## Configuration
 
 None.

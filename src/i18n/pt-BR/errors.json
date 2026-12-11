@@ -9,5 +9,7 @@
   "forbidden": "Acesso negado",
   "inactive": "Recurso inativo",
   "too_many_requests": "Muitas requisições. Tente novamente mais tarde.",
-  "service_unavailable": "O serviço não está pronto para atender requisições"
+  "service_unavailable": "O serviço não está pronto para atender requisições",
+  "report_empty": "Nenhum registro encontrado com os filtros informados",
+  "report_too_large": "O relatório permite no máximo {limit} registros; refine os filtros"
 }

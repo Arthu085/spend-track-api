@@ -144,6 +144,19 @@ Explicit sorting uses internal id descending to break ties before pagination. En
 their stored value rather than translated labels; computed figures (current value, progress) are not
 sortable. Invalid or repeated sorting parameters receive a localized validation error (`400`).
 
+## Report
+
+`GET /investments/reports/list` (`InvestmentsReportsController`, `GenerateInvestmentsReportUseCase`) returns a PDF built on the shared
+[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+audited as `Investment.report`.
+
+- **Content.** Name, translated type, contributed, withdrawn, current value, target, progress toward the target, and status. Amounts are in reais; target and progress are `-` without a target.
+- **Filters** combine with AND. Without any, every active investment is included. `type` matches like the list, and `includeInactive=true` adds inactive investments.
+- **Order.** Name, sorted in the use-case with the internal id breaking ties, because the database collation sorts accented letters after `z`.
+- **Common rules.** `orientation` is `LANDSCAPE` (the default) or `PORTRAIT`, and `timeZone` (an IANA
+  name) is required and used for the issue date. The query reads at most 2,001 rows; no match and more
+  than 2,000 are a translated `422` without a PDF. Each client IP may request 10 reports per minute.
+
 ## Concurrency
 
 Every movement write runs in one database transaction under the per-user account lock

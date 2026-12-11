@@ -8,6 +8,7 @@ export const appConfig = registerAs('app', () => {
 
   return {
     nodeEnv: env.NODE_ENV,
+    name: env.APP_NAME,
     port: env.PORT,
     defaultLocale: env.DEFAULT_LOCALE,
     webUrl: env.APP_WEB_URL,

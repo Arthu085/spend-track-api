@@ -25,5 +25,16 @@
     "one_time": "Avulso",
     "mandatory": "Obrigatório",
     "additional": "Adicional"
+  },
+  "report": {
+    "title": "Relatório de investimentos",
+    "name": "Nome",
+    "type": "Tipo",
+    "contributed": "Aportado (R$)",
+    "withdrawn": "Resgatado (R$)",
+    "current_value": "Valor atual (R$)",
+    "target_amount": "Meta (R$)",
+    "progress": "Progresso",
+    "status": "Situação"
   }
 }

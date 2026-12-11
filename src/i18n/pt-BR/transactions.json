@@ -18,5 +18,16 @@
     "planned": "Prevista",
     "completed": "Concluída",
     "canceled": "Cancelada"
+  },
+  "report": {
+    "title": "Relatório de transações",
+    "period": "Período",
+    "date": "Data",
+    "description": "Descrição",
+    "type": "Tipo",
+    "category": "Categoria",
+    "account": "Conta",
+    "state": "Situação",
+    "amount": "Valor (R$)"
   }
 }

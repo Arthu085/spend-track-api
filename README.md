@@ -44,7 +44,7 @@ The rules that keep these figures consistent:
 - **Money:** amounts are BRL, held as integer cents in the domain and sent as decimal strings over
   HTTP.
 
-Dedicated reports and exports, bank and brokerage integrations, shared finances, and public sign-up
+Spreadsheet exports, bank and brokerage integrations, shared finances, and public sign-up
 are outside the MVP. Users are created by an administrator or by the seed.
 
 ## Related repository

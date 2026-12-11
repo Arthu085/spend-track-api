@@ -29,7 +29,7 @@ import { AuditOutcome } from '../../domain/enums/audit-outcome.enum';
 import { buildAuditPath } from '../http/build-audit-path';
 import { buildAuditRequestContext } from '../http/build-audit-request-context';
 import { describeAuditError } from '../http/describe-audit-error';
-import { translateOrFallback } from '../http/translate-or-fallback';
+import { translateOrFallback } from '../../application/i18n';
 import type {
   ErrorResponseBody,
   RequiredAbilityView,

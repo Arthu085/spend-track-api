@@ -193,6 +193,36 @@ describe('ListUsersUseCase', () => {
     );
   });
 
+  it.each([
+    [{ includeInactive: true }, undefined],
+    [{ includeInactive: false }, RecordStatus.ACTIVE],
+    [
+      { includeInactive: true, status: RecordStatus.INACTIVE },
+      RecordStatus.INACTIVE,
+    ],
+    [
+      { includeInactive: true, status: RecordStatus.ACTIVE },
+      RecordStatus.ACTIVE,
+    ],
+  ])('resolves %p to the status filter %p', async (input, status) => {
+    const findAllPaginated = jest
+      .fn()
+      .mockResolvedValue({ items: [], total: 0 });
+
+    const useCase = new ListUsersUseCase(
+      mockOf<UserRepository>({ findAllPaginated }),
+    );
+
+    await useCase.execute(buildInput(input));
+
+    expect(findAllPaginated).toHaveBeenCalledWith(
+      0,
+      20,
+      { name: undefined, email: undefined, role: undefined, status },
+      expect.anything(),
+    );
+  });
+
   it('combines all filters when several are set at once', async () => {
     const findAllPaginated = jest
       .fn()

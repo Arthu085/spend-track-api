@@ -5,3 +5,4 @@ export { TransactionCategoryNotFoundError } from './domain/errors/transaction-ca
 export { TRANSACTION_CATEGORY_REPOSITORY } from './domain/repositories/transaction-category.repository';
 export type { TransactionCategoryRepository } from './domain/repositories/transaction-category.repository';
 export { findVisibleTransactionCategory } from './application/services/find-visible-transaction-category';
+export { transactionCategoryName } from './application/services/transaction-category-name';

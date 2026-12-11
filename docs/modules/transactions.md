@@ -119,6 +119,19 @@ sorts the stored category name (transfers have none and sort last in ascending o
 `account` the source account's name; enum fields sort by stored value rather than translated labels.
 Invalid or repeated sorting parameters receive a localized validation error (`400`).
 
+## Report
+
+`GET /transactions/reports/list` (`TransactionsReportsController`, `GenerateTransactionsReportUseCase`) returns a PDF built on the shared
+[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+audited as `Transaction.report`.
+
+- **Content.** Date, description, translated type, category, account (`source » destination` for a transfer), translated state, and amount in reais, negative for expenses.
+- **Filters** combine with AND. Without any, every transaction of the caller is included, in any state. `from` and `to` (`YYYY-MM-DD`) are sent together, include both days, and are printed in the subtitle; `type`, `state`, `categoryUuid`, and `accountUuid` (source or destination) match like the list.
+- **Order.** Date, newest first, like the list default.
+- **Common rules.** `orientation` is `LANDSCAPE` (the default) or `PORTRAIT`, and `timeZone` (an IANA
+  name) is required and used for the issue date. The query reads at most 2,001 rows; no match and more
+  than 2,000 are a translated `422` without a PDF. Each client IP may request 10 reports per minute.
+
 ## Concurrency
 
 Every write runs in one database transaction. Create, update, and state changes first take the

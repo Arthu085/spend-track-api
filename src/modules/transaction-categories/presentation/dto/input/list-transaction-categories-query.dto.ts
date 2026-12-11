@@ -1,12 +1,14 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { i18nValidationMessage } from 'nestjs-i18n';
+import { FINANCE_NAME_MAX_LENGTH } from '@shared/domain/constraints';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import {
   PaginationQueryDto,
   SortByField,
   SortOrderField,
   StatusFilterField,
+  TextFilterField,
 } from '@shared/presentation/dto';
 import { TransactionCategoryKind } from '../../../domain/enums/transaction-category-kind.enum';
 import { TransactionCategoryScope } from '../../../domain/enums/transaction-category-scope.enum';
@@ -21,6 +23,9 @@ export class ListTransactionCategoriesQueryDto extends PaginationQueryDto {
 
   @SortOrderField()
   sortOrder?: TransactionCategoryListSort['sortOrder'];
+
+  @TextFilterField({ maxLength: FINANCE_NAME_MAX_LENGTH })
+  name?: string;
 
   @ApiPropertyOptional({
     enum: TransactionCategoryKind,

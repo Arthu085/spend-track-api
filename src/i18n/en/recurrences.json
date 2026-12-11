@@ -32,5 +32,16 @@
   "additional_contribution": {
     "none": "None",
     "remaining_surplus": "Remaining surplus"
+  },
+  "report": {
+    "title": "Recurrence report",
+    "description": "Description",
+    "type": "Type",
+    "frequency": "Frequency",
+    "category": "Category",
+    "target": "Account or card",
+    "next_occurrence": "Next occurrence",
+    "state": "Status",
+    "amount": "Amount (R$)"
   }
 }

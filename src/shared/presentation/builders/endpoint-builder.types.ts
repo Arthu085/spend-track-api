@@ -21,6 +21,7 @@ export interface SwaggerResponseConfig {
   paginated?: boolean;
   isArray?: boolean;
   description?: string;
+  contentType?: string;
 }
 
 export interface SwaggerErrorResponseConfig {

@@ -32,5 +32,16 @@
   "additional_contribution": {
     "none": "Nenhum",
     "remaining_surplus": "Excedente restante"
+  },
+  "report": {
+    "title": "Relatório de recorrências",
+    "description": "Descrição",
+    "type": "Tipo",
+    "frequency": "Frequência",
+    "category": "Categoria",
+    "target": "Conta ou cartão",
+    "next_occurrence": "Próxima ocorrência",
+    "state": "Situação",
+    "amount": "Valor (R$)"
   }
 }

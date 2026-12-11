@@ -1,0 +1,8 @@
+{
+  "locale": "pt-BR",
+  "issued_at": "Emitido em:",
+  "issued_by": "Emitido por:",
+  "period": "{label}: {from} a {to}",
+  "total": "Total de registros: {total}",
+  "page": "Página {page} de {pages}"
+}

@@ -15,6 +15,7 @@ describe('InvestmentsModule routes', () => {
         isPublic,
       ]),
     ).toEqual([
+      ['InvestmentsReportsController', 'GET /investments/reports/list', false],
       ['InvestmentsController', 'GET /investments', false],
       ['InvestmentsController', 'GET /investments/:uuid', false],
       [

@@ -15,6 +15,12 @@ describe('CreditCardsModule routes', () => {
         isPublic,
       ]),
     ).toEqual([
+      ['CreditCardsReportsController', 'GET /credit-cards/reports/list', false],
+      [
+        'CreditCardsReportsController',
+        'GET /credit-cards/reports/purchases',
+        false,
+      ],
       ['CreditCardsController', 'GET /credit-cards', false],
       ['CreditCardsController', 'GET /credit-cards/:uuid', false],
       ['CreditCardsController', 'GET /credit-cards/:uuid/invoices', false],

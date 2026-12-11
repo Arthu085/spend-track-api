@@ -1,5 +1,6 @@
 import {
   Logger,
+  StreamableFile,
   type CallHandler,
   type ExecutionContext,
 } from '@nestjs/common';
@@ -81,6 +82,12 @@ describe('ResponseEnvelopeInterceptor', () => {
         data: ['a', 'b'],
         meta: { total: 2, page: 1, limit: 20 },
       });
+    });
+
+    it('lets a StreamableFile through without the envelope', async () => {
+      const file = new StreamableFile(Buffer.from('%PDF-'));
+
+      await expect(wrap(file)).resolves.toBe(file);
     });
 
     it('never invokes the translator when no success-message metadata is present', async () => {

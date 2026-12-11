@@ -1,15 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
+import { Brackets, Repository, type SelectQueryBuilder } from 'typeorm';
 import {
   BaseTransactionalRepository,
   applyExactFilter,
+  containsLikePattern,
 } from '@shared/infrastructure/persistence';
 import type { TransactionCategoryListSort } from '../../../domain/repositories/transaction-category-list-sort';
 import { TransactionCategoryEntity } from '../../../domain/entities/transaction-category.entity';
 import { TransactionCategoryScope } from '../../../domain/enums/transaction-category-scope.enum';
 import type {
   TransactionCategoryListFilters,
+  TransactionCategoryNameFilter,
   TransactionCategoryRepository,
   PaginatedTransactionCategories,
 } from '../../../domain/repositories/transaction-category.repository';
@@ -76,12 +78,26 @@ export class TypeOrmTransactionCategoryRepository
     applyExactFilter(qb, 'category.kind', 'kind', filters.kind);
     applyExactFilter(qb, 'category.status', 'status', filters.status);
 
+    if (filters.name) {
+      this.applyNameFilter(qb, filters.name);
+    }
+
     const [rows, total] = await qb.getManyAndCount();
 
     return {
       items: rows.map((row) => TransactionCategoryMapper.toDomain(row)),
       total,
     };
+  }
+
+  async findAllGlobal(): Promise<TransactionCategoryEntity[]> {
+    const rows = await this.repository
+      .createQueryBuilder('category')
+      .where('category.userId IS NULL')
+      .orderBy('category.id', 'ASC')
+      .getMany();
+
+    return rows.map((row) => TransactionCategoryMapper.toDomain(row));
   }
 
   async findVisibleByUuid(
@@ -117,6 +133,35 @@ export class TypeOrmTransactionCategoryRepository
 
   async softDelete(category: TransactionCategoryEntity): Promise<void> {
     await this.repository.softDelete({ id: category.id });
+  }
+
+  private applyNameFilter(
+    qb: SelectQueryBuilder<TransactionCategoryOrmEntity>,
+    { term, globalIds }: TransactionCategoryNameFilter,
+  ): void {
+    qb.andWhere(
+      new Brackets((match) => {
+        match.where(
+          new Brackets((personal) =>
+            personal
+              .where('category.userId IS NOT NULL')
+              .andWhere('category.name ILIKE :name', {
+                name: containsLikePattern(term),
+              }),
+          ),
+        );
+
+        if (globalIds.length > 0) {
+          match.orWhere(
+            new Brackets((global) =>
+              global
+                .where('category.userId IS NULL')
+                .andWhere('category.id IN (:...globalIds)', { globalIds }),
+            ),
+          );
+        }
+      }),
+    );
   }
 
   private async saveAndReload(

@@ -16,6 +16,7 @@ import type {
   AuthSubject,
   PaginatedUsers,
   UserListFilters,
+  UserReportFilters,
   UserRepository,
 } from '../../../domain/repositories/user.repository';
 import {
@@ -88,6 +89,39 @@ export class TypeOrmUserRepository
       items: await this.toDomainWithActorNames(rows as UserOrmEntity[]),
       total,
     };
+  }
+
+  async findAllForReport(
+    filters: UserReportFilters,
+    limit: number,
+  ): Promise<UserEntity[]> {
+    const qb: SelectQueryBuilder<ObjectLiteral> = this.repository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.roles', 'role')
+      .orderBy('user.id', 'ASC')
+      .take(limit);
+
+    applyExactFilter(qb, 'user.status', 'status', filters.status);
+
+    if (filters.uuids) {
+      qb.andWhere('user.uuid = ANY(:uuids)', { uuids: filters.uuids });
+    }
+
+    if (filters.createdFrom) {
+      qb.andWhere('user.createdAt >= :createdFrom', {
+        createdFrom: filters.createdFrom,
+      });
+    }
+
+    if (filters.createdBefore) {
+      qb.andWhere('user.createdAt < :createdBefore', {
+        createdBefore: filters.createdBefore,
+      });
+    }
+
+    const rows = (await qb.getMany()) as UserOrmEntity[];
+
+    return rows.map((row) => UserMapper.toDomain(row));
   }
 
   async findByUuid(uuid: string): Promise<UserEntity | null> {

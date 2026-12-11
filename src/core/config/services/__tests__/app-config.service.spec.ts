@@ -3,6 +3,7 @@ import { AppConfigService } from '../app-config.service';
 describe('AppConfigService', () => {
   const app = {
     nodeEnv: 'test' as const,
+    name: 'Spend Track',
     port: 3000,
     defaultLocale: 'pt-BR',
     webUrl: 'http://localhost:5173',

@@ -2,19 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { formatMoney } from '@shared/domain/money';
 import { translateOrFallback } from '@shared/presentation/http';
+import { accountTypeLabel } from '../../../application/services/account-type-label';
 import { AccountEntity } from '../../../domain/entities/account.entity';
 import { AccountType } from '../../../domain/enums/account-type.enum';
-
-export function accountTypeLabel(
-  type: AccountType,
-  translate: (key: string) => string,
-): string {
-  return translateOrFallback(
-    translate,
-    `accounts.type.${type.toLowerCase()}`,
-    type,
-  );
-}
 
 export class AccountResponseDto {
   @ApiProperty()

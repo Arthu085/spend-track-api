@@ -22,5 +22,21 @@ export type {
 } from './email-outbox.port';
 export { TRANSACTION_MANAGER } from './transaction-manager.port';
 export type { TransactionManagerPort } from './transaction-manager.port';
+export {
+  DEFAULT_REPORT_ORIENTATION,
+  REPORT_GENERATOR,
+  REPORT_ORIENTATIONS,
+} from './report-generator.port';
+export type {
+  Report,
+  ReportCell,
+  ReportColumn,
+  ReportColumnWidth,
+  ReportGeneratorPort,
+  ReportIssue,
+  ReportOrientation,
+  ReportPeriod,
+  ReportTranslate,
+} from './report-generator.port';
 export { TOKEN_HASHER } from './token-hasher.port';
 export type { TokenHasher } from './token-hasher.port';

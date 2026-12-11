@@ -83,10 +83,11 @@ The database publishes no host port. Pin a tested PostgreSQL image digest for th
 Create `/srv/spend-track/production.env` outside every checkout with mode `600`, or use the host's secret
 manager. Start from an empty file rather than a copy of `.env.example`, whose development secrets
 and admin credentials are rejected in production. Docker reads `--env-file` values literally, so do
-not quote `MAIL_FROM`. Replace every example host, address, and secret:
+not quote `APP_NAME` or `MAIL_FROM`. Replace every example host, address, and secret:
 
 ```dotenv
 NODE_ENV=production
+APP_NAME=Spend Track
 PORT=3000
 APP_WEB_URL=https://app.example.com
 CORS_ORIGINS=https://app.example.com

@@ -151,6 +151,115 @@ describe('TypeOrmTransactionCategoryRepository (integration)', () => {
     expect(lastPage.total).toBe(11);
   });
 
+  async function globalIdsOf(...codes: string[]): Promise<number[]> {
+    const globals = await repository.findAllGlobal();
+
+    return globals
+      .filter(({ code }) => code !== null && codes.includes(code))
+      .map(({ id }) => id);
+  }
+
+  it('lists only the global catalog as global categories', async () => {
+    const owner = await insertUser();
+    await repository.create(personal(owner, 'Pets'));
+
+    const globals = await repository.findAllGlobal();
+
+    expect(globals).toHaveLength(16);
+    expect(globals.every(({ ownerId }) => ownerId === null)).toBe(true);
+  });
+
+  it('matches own personal categories by stored name and globals by the given ids', async () => {
+    const owner = await insertUser();
+    const stranger = await insertUser();
+    const food = await repository.create(personal(owner, 'Street FOOD'));
+    await repository.create(personal(owner, 'Pets'));
+    await repository.create(personal(stranger, 'Food truck'));
+
+    const { items, total } = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      { name: { term: 'food', globalIds: await globalIdsOf('FOOD') } },
+    );
+
+    expect(total).toBe(2);
+    expect(items.map(({ code, uuid }) => code ?? uuid).sort()).toEqual(
+      ['FOOD', food.uuid].sort(),
+    );
+  });
+
+  it('ignores the stored name of global categories that were not matched', async () => {
+    const owner = await insertUser();
+
+    const { items, total } = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      { name: { term: 'food', globalIds: [] } },
+    );
+
+    expect(items).toEqual([]);
+    expect(total).toBe(0);
+  });
+
+  it('treats LIKE wildcards in the name as literal text', async () => {
+    const owner = await insertUser();
+    const discount = await repository.create(personal(owner, '50% off'));
+    await repository.create(personal(owner, '500 club'));
+
+    const { items } = await repository.findAllPaginatedVisibleTo(owner, 0, 50, {
+      name: { term: '0%', globalIds: [] },
+    });
+
+    expect(items.map(({ uuid }) => uuid)).toEqual([discount.uuid]);
+  });
+
+  it('combines the name filter with scope, kind, status, and pagination', async () => {
+    const owner = await insertUser();
+    const archived = await repository.create(personal(owner, 'Gift wrap'));
+    await repository.update(archived.withStatus(RecordStatus.INACTIVE));
+    const active = await repository.create(personal(owner, 'Gift cards'));
+    const globalIds = await globalIdsOf('GIFTS', 'GIFTS_RECEIVED');
+    const name = { term: 'gift', globalIds };
+
+    const expenses = await repository.findAllPaginatedVisibleTo(owner, 0, 50, {
+      kind: TransactionCategoryKind.EXPENSE,
+      status: RecordStatus.ACTIVE,
+      name,
+    });
+
+    const personalOnly = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      { scope: TransactionCategoryScope.PERSONAL, name },
+    );
+
+    const globalOnly = await repository.findAllPaginatedVisibleTo(
+      owner,
+      0,
+      50,
+      { scope: TransactionCategoryScope.GLOBAL, name },
+    );
+
+    const secondPage = await repository.findAllPaginatedVisibleTo(owner, 1, 1, {
+      status: RecordStatus.ACTIVE,
+      name,
+    });
+
+    expect(expenses.items.map(({ code, uuid }) => code ?? uuid).sort()).toEqual(
+      ['GIFTS', active.uuid].sort(),
+    );
+    expect(personalOnly.total).toBe(2);
+    expect(globalOnly.items.map(({ code }) => code).sort()).toEqual([
+      'GIFTS',
+      'GIFTS_RECEIVED',
+    ]);
+    expect(secondPage.items).toHaveLength(1);
+    expect(secondPage.total).toBe(3);
+  });
+
   it('sorts by scope with global categories first in ascending order', async () => {
     const owner = await insertUser();
     const pets = await repository.create(personal(owner, 'Pets'));

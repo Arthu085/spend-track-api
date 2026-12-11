@@ -2,37 +2,18 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { AccountEntity } from '@modules/accounts';
 import {
   TransactionCategoryKind,
+  transactionCategoryName,
   type TransactionCategoryEntity,
 } from '@modules/transaction-categories';
-import { transactionCategoryName } from '@modules/transaction-categories/presentation';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { formatMoney } from '@shared/domain/money';
-import { translateOrFallback } from '@shared/presentation/http';
+import {
+  transactionStateLabel,
+  transactionTypeLabel,
+} from '../../../application/services/transaction-labels';
 import { TransactionEntity } from '../../../domain/entities/transaction.entity';
 import { TransactionState } from '../../../domain/enums/transaction-state.enum';
 import { TransactionType } from '../../../domain/enums/transaction-type.enum';
-
-export function transactionTypeLabel(
-  type: TransactionType,
-  translate: (key: string) => string,
-): string {
-  return translateOrFallback(
-    translate,
-    `transactions.type.${type.toLowerCase()}`,
-    type,
-  );
-}
-
-export function transactionStateLabel(
-  state: TransactionState,
-  translate: (key: string) => string,
-): string {
-  return translateOrFallback(
-    translate,
-    `transactions.state.${state.toLowerCase()}`,
-    state,
-  );
-}
 
 export class TransactionAccountResponseDto {
   @ApiProperty()

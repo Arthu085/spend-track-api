@@ -628,6 +628,23 @@ describe('EndpointBuilder', () => {
       );
     });
 
+    it('documents a binary application/pdf body for .pdfResponse(description)', () => {
+      const decorator = endpoint().get().pdfResponse('The report.').build();
+      const target = createProbe(decorator);
+
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        target.handler,
+      ) as Record<string, unknown>;
+
+      expect(responses[HttpStatus.OK]).toEqual({
+        description: 'The report.',
+        content: {
+          'application/pdf': { schema: { type: 'string', format: 'binary' } },
+        },
+      });
+    });
+
     it('sets ApiExtraModels and a 200 enveloped schema for .paginatedResponse(type)', () => {
       const decorator = endpoint().get().paginatedResponse(ResponseDto).build();
       const target = createProbe(decorator);

@@ -8,6 +8,8 @@
   "IS_BOOLEAN": "O campo {property} deve ser um valor booleano",
   "IS_UUID": "O campo {property} deve ser um UUID válido",
   "IS_ENUM": "O campo {property} possui um valor inválido",
+  "IS_TIME_ZONE": "O campo {property} deve ser um fuso horário IANA válido, como America/Sao_Paulo",
+  "NOT_BEFORE": "O campo {property} não pode ser anterior ao campo {constraints.0}",
   "MIN_LENGTH": "O campo {property} deve ter no mínimo {constraints.0} caracteres",
   "MAX_LENGTH": "O campo {property} deve ter no máximo {constraints.0} caracteres",
   "STRONG_PASSWORD": "O campo {property} deve conter uma letra maiúscula, uma letra minúscula, um número e um símbolo",

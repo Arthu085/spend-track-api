@@ -1,9 +1,11 @@
 export {
   TransactionAccountResponseDto,
   TransactionCategoryRefResponseDto,
+} from './presentation/dto/output/transaction.response';
+export {
   transactionStateLabel,
   transactionTypeLabel,
-} from './presentation/dto/output/transaction.response';
+} from './application/services/transaction-labels';
 export {
   AllowedOnlyWhen,
   TransactionAmountField,

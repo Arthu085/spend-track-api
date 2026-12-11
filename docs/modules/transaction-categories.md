@@ -11,10 +11,10 @@ covers the rules behind them.
 
 - `index.ts`: `TransactionCategoryEntity`, `TransactionCategoryKind`,
   `TRANSACTION_CATEGORY_REPOSITORY`/`TransactionCategoryRepository`,
-  `findVisibleTransactionCategory`, `TransactionCategoryNotFoundError`, and
-  `InactiveTransactionCategoryError`, consumed by `transactions` and `dashboard`.
-- `presentation.ts`: `transactionCategoryName`, the localized name used by the transactions and
-  dashboard responses.
+  `findVisibleTransactionCategory`, `TransactionCategoryNotFoundError`,
+  `InactiveTransactionCategoryError`, and `transactionCategoryName`, the localized name used by the
+  transactions, credit card, recurrence, and dashboard responses and reports, consumed by
+  `transactions` and `dashboard`.
 - `persistence.ts`: `GlobalTransactionCategoriesSeeder`, run by `src/core/database/seeds`, plus
   `TransactionCategoryOrmEntity` and `TransactionCategoryMapper`, used by the transactions
   repository.
@@ -67,6 +67,22 @@ validation error (`400`).
 
 `GlobalTransactionCategoriesSeeder` inserts each missing code and never updates or deletes a row, soft-deleted
 rows included, so a changed definition reaches only fresh databases.
+
+## Name filter
+
+`GET /transaction-categories` accepts an optional `name` (trimmed, up to the category name length; blank
+means no filter) matched against the names the response shows. It composes with `kind`, `scope`,
+`status`, sorting, and pagination, and `meta.total` counts only matches:
+
+- Personal categories match a case-insensitive partial `ILIKE` on the stored name, like the other
+  list filters. It is accent-sensitive, because PostgreSQL has no `unaccent` extension enabled here.
+- Global categories match when their name in the request language contains the term, ignoring case
+  and accents. `ListTransactionCategoriesUseCase` loads the global catalog (`findAllGlobal`), names
+  each row through a `TransactionCategoryNameLocalizer` (`application/ports/`), and passes the
+  matching ids to the repository, which filters with
+  `(personal AND name ILIKE term) OR (global AND id IN matches)`. The controller supplies the
+  localizer as `transactionCategoryName` bound to the request translator, the same function the
+  response uses, so the application layer stays free of presentation code.
 
 ## Configuration
 

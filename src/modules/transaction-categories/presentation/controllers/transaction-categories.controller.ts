@@ -14,6 +14,7 @@ import { GetTransactionCategoryUseCase } from '../../application/use-cases/get-t
 import { ListTransactionCategoriesUseCase } from '../../application/use-cases/list-transaction-categories.use-case';
 import { UpdateTransactionCategoryStatusUseCase } from '../../application/use-cases/update-transaction-category-status.use-case';
 import { UpdateTransactionCategoryUseCase } from '../../application/use-cases/update-transaction-category.use-case';
+import { transactionCategoryName } from '../../application/services/transaction-category-name';
 import { CreateTransactionCategoryDto } from '../dto/input/create-transaction-category.dto';
 import { ListTransactionCategoriesQueryDto } from '../dto/input/list-transaction-categories-query.dto';
 import { UpdateTransactionCategoryStatusDto } from '../dto/input/update-transaction-category-status.dto';
@@ -40,7 +41,7 @@ export class TransactionCategoriesController {
     .tags('transaction-categories')
     .summary('List the global transaction categories and your personal ones')
     .description(
-      `Defaults to ACTIVE transaction categories, ordered by kind and stored name unless sortBy is set. ${VISIBILITY_NOTE}`,
+      `Defaults to ACTIVE transaction categories, ordered by kind and stored name unless sortBy is set. name matches global transaction categories by their name in the request language (case- and accent-insensitive) and personal ones by their stored name (case-insensitive). ${VISIBILITY_NOTE}`,
     )
     .paginatedResponse(TransactionCategoryResponseDto)
     .build())
@@ -56,8 +57,10 @@ export class TransactionCategoriesController {
       kind: query.kind,
       scope: query.scope,
       status: query.status,
+      name: query.name,
       sortBy: query.sortBy,
       sortOrder: query.sortOrder,
+      localizeName: (category) => transactionCategoryName(category, translate),
     });
 
     return categories.map((category) =>
