@@ -37,6 +37,25 @@ describe('buildTable', () => {
     ).toMatchObject({ table: { widths } });
   });
 
+  it('aligns the heading and the cells of a column', () => {
+    const report = buildReportInput({
+      columns: [
+        { heading: 'Nome', width: '*' },
+        { heading: 'Valor', width: 56, alignment: 'right' },
+      ],
+      rows: [['Ana', { cents: 1050 }]],
+    });
+
+    expect(buildTable(report, context)).toMatchObject({
+      table: {
+        body: [
+          [{ text: 'Nome' }, { text: 'Valor', alignment: 'right' }],
+          [{ text: 'Ana' }, { text: '10,50', alignment: 'right' }],
+        ],
+      },
+    });
+  });
+
   it('reaches the frame, which draws its left and right edges', () => {
     const { margin, layout } = buildTable(
       buildReportInput(),

@@ -1,22 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { translateOrFallback } from '@shared/presentation/http';
+import { transactionCategoryName } from '../../../application/services/transaction-category-name';
 import { TransactionCategoryEntity } from '../../../domain/entities/transaction-category.entity';
 import { TransactionCategoryKind } from '../../../domain/enums/transaction-category-kind.enum';
 import { TransactionCategoryScope } from '../../../domain/enums/transaction-category-scope.enum';
-
-export function transactionCategoryName(
-  category: Pick<TransactionCategoryEntity, 'code' | 'name'>,
-  translate: (key: string) => string,
-): string {
-  return category.code === null
-    ? category.name
-    : translateOrFallback(
-        translate,
-        `transaction_categories.global.${category.code.toLowerCase()}`,
-        category.name,
-      );
-}
 
 export class TransactionCategoryResponseDto {
   @ApiProperty()

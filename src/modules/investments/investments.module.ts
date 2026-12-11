@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CoreReportsModule } from '@core/reports';
 import { AccountsModule } from '@modules/accounts/accounts.module';
 import { InvestmentLifecycle } from './application/services/investment-lifecycle';
 import { InvestmentMovementLedger } from './application/services/investment-movement-ledger';
@@ -8,6 +9,7 @@ import { CreateInvestmentMovementUseCase } from './application/use-cases/create-
 import { CreateInvestmentValuationUseCase } from './application/use-cases/create-investment-valuation.use-case';
 import { CreateInvestmentUseCase } from './application/use-cases/create-investment.use-case';
 import { DeleteInvestmentUseCase } from './application/use-cases/delete-investment.use-case';
+import { GenerateInvestmentsReportUseCase } from './application/use-cases/generate-investments-report.use-case';
 import { GetInvestmentPendingOperationsUseCase } from './application/use-cases/get-investment-pending-operations.use-case';
 import { GetInvestmentUseCase } from './application/use-cases/get-investment.use-case';
 import { ListInvestmentMovementsUseCase } from './application/use-cases/list-investment-movements.use-case';
@@ -23,6 +25,7 @@ import { TypeOrmInvestmentMovementRepository } from './infrastructure/persistenc
 import { TypeOrmInvestmentRepository } from './infrastructure/persistence/repositories/typeorm-investment.repository';
 import { InvestmentMovementsController } from './presentation/controllers/investment-movements.controller';
 import { InvestmentsController } from './presentation/controllers/investments.controller';
+import { InvestmentsReportsController } from './presentation/controllers/investments-reports.controller';
 
 @Module({
   imports: [
@@ -31,8 +34,13 @@ import { InvestmentsController } from './presentation/controllers/investments.co
       InvestmentMovementOrmEntity,
     ]),
     AccountsModule,
+    CoreReportsModule,
   ],
-  controllers: [InvestmentsController, InvestmentMovementsController],
+  controllers: [
+    InvestmentsReportsController,
+    InvestmentsController,
+    InvestmentMovementsController,
+  ],
   providers: [
     { provide: INVESTMENT_REPOSITORY, useClass: TypeOrmInvestmentRepository },
     {
@@ -43,6 +51,7 @@ import { InvestmentsController } from './presentation/controllers/investments.co
     InvestmentValues,
     InvestmentMovementLedger,
     ListInvestmentsUseCase,
+    GenerateInvestmentsReportUseCase,
     GetInvestmentUseCase,
     GetInvestmentPendingOperationsUseCase,
     CreateInvestmentUseCase,

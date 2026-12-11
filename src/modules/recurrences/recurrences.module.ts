@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CoreReportsModule } from '@core/reports';
 import { AccountsModule } from '@modules/accounts/accounts.module';
 import { CreditCardsModule } from '@modules/credit-cards/credit-cards.module';
 import { InvestmentsModule } from '@modules/investments/investments.module';
@@ -18,6 +19,7 @@ import { ConfirmRecurrenceOccurrenceUseCase } from './application/use-cases/conf
 import { CreateRecurrenceUseCase } from './application/use-cases/create-recurrence.use-case';
 import { EndRecurrenceUseCase } from './application/use-cases/end-recurrence.use-case';
 import { GenerateDueRecurrenceOccurrencesUseCase } from './application/use-cases/generate-due-recurrence-occurrences.use-case';
+import { GenerateRecurrencesReportUseCase } from './application/use-cases/generate-recurrences-report.use-case';
 import { GetRecurrenceUseCase } from './application/use-cases/get-recurrence.use-case';
 import { ListRecurrenceOccurrencesUseCase } from './application/use-cases/list-recurrence-occurrences.use-case';
 import { ListRecurrencesUseCase } from './application/use-cases/list-recurrences.use-case';
@@ -35,6 +37,7 @@ import { RecurrenceGenerationScheduler } from './infrastructure/scheduling/recur
 import { RecurrenceOccurrencesController } from './presentation/controllers/recurrence-occurrences.controller';
 import { RecurrenceSavingPlansController } from './presentation/controllers/recurrence-saving-plans.controller';
 import { RecurrencesController } from './presentation/controllers/recurrences.controller';
+import { RecurrencesReportsController } from './presentation/controllers/recurrences-reports.controller';
 
 @Module({
   imports: [
@@ -48,8 +51,10 @@ import { RecurrencesController } from './presentation/controllers/recurrences.co
     PreferencesModule,
     TransactionCategoriesModule,
     TransactionsModule,
+    CoreReportsModule,
   ],
   controllers: [
+    RecurrencesReportsController,
     RecurrenceSavingPlansController,
     RecurrencesController,
     RecurrenceOccurrencesController,
@@ -69,6 +74,7 @@ import { RecurrencesController } from './presentation/controllers/recurrences.co
     ListSavingPlansUseCase,
     AcceptAdditionalContributionUseCase,
     ListRecurrencesUseCase,
+    GenerateRecurrencesReportUseCase,
     GetRecurrenceUseCase,
     ListRecurrenceOccurrencesUseCase,
     CreateRecurrenceUseCase,

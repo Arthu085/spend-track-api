@@ -28,5 +28,26 @@
   "payment_source": {
     "account": "Pago pela conta",
     "historical_settlement": "Quitação histórica"
+  },
+  "report": {
+    "title": "Relatório de cartões de crédito",
+    "name": "Nome",
+    "closing_day": "Dia de fechamento",
+    "due_day": "Dia de vencimento",
+    "credit_limit": "Limite (R$)",
+    "outstanding": "Em aberto (R$)",
+    "available_limit": "Limite disponível (R$)",
+    "status": "Situação"
+  },
+  "purchases_report": {
+    "title": "Relatório de compras no cartão",
+    "period": "Período",
+    "purchase_date": "Data",
+    "description": "Descrição",
+    "card": "Cartão",
+    "category": "Categoria",
+    "installments": "Parcelas",
+    "amount": "Valor (R$)",
+    "refunded": "Estornado (R$)"
   }
 }

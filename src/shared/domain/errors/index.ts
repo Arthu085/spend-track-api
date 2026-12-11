@@ -6,3 +6,5 @@ export { ValidationError } from './validation.error';
 export { UnauthorizedError } from './unauthorized.error';
 export { ForbiddenError } from './forbidden.error';
 export { MissingAbilityError } from './missing-ability.error';
+export { ReportEmptyError } from './report-empty.error';
+export { ReportTooLargeError } from './report-too-large.error';

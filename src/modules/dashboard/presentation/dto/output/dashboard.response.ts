@@ -13,8 +13,10 @@ import {
 import { SpendingPerspective } from '@modules/preferences';
 import { SavingPlanResponseDto } from '@modules/recurrences/presentation';
 import { spendingPerspectiveLabel } from '@modules/preferences/presentation';
-import type { TransactionCategoryEntity } from '@modules/transaction-categories';
-import { transactionCategoryName } from '@modules/transaction-categories/presentation';
+import {
+  transactionCategoryName,
+  type TransactionCategoryEntity,
+} from '@modules/transaction-categories';
 import { TransactionType } from '@modules/transactions';
 import {
   TransactionAccountResponseDto,

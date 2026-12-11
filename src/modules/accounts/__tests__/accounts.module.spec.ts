@@ -15,6 +15,7 @@ describe('AccountsModule routes', () => {
         isPublic,
       ]),
     ).toEqual([
+      ['AccountsReportsController', 'GET /accounts/reports/list', false],
       ['AccountsController', 'GET /accounts', false],
       ['AccountsController', 'GET /accounts/:uuid', false],
       ['AccountsController', 'POST /accounts', false],

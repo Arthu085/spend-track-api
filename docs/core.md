@@ -274,8 +274,29 @@ const pdf = await this.reportGenerator.generate({
 - **`width`** is in points, and `*` columns share the remaining width. Give one value for both
   orientations, or one for each when the columns need to be narrower in portrait. A date and time needs
   81 points to stay on one line in every language.
-- **`rows`** hold strings, or `Date`s that are printed with the short date and time style in
-  `timeZone`.
+- **`alignment`** is `left` (the default) or `right`, applied to the heading and every cell of the
+  column. Amounts are right-aligned.
+- **`rows`** hold cells of these kinds, all printed in the report language:
+  - a string, printed as given;
+  - a `Date`, printed with the short date and time style in `timeZone`;
+  - `{ calendarDate: 'YYYY-MM-DD' }`, a calendar date printed with the short date style and no time
+    zone shift;
+  - `{ cents }`, an amount printed with two decimals and no currency symbol, which goes in the
+    heading, such as `Valor (R$)`;
+  - `null`, printed as `-` for a missing value.
+
+### Shared report pieces
+
+- `@shared/application/reports` has `REPORT_MAX_ROWS` (2,000), `REPORT_QUERY_LIMIT` (one more, the most
+  rows a use-case reads), and `assertReportRowCount(total)`, which throws the shared `ReportEmptyError`
+  or `ReportTooLargeError` (`errors.report_empty` and `errors.report_too_large`, both `422`). It also
+  has `compareText` for sorting names in the use-case, `OwnedReportRequest` and `ReportDateRange` for
+  use-case inputs, and the date, amount, and status column widths shared by the financial reports.
+- `ReportQueryDto` (`orientation` and the required `timeZone`) and `ReportPeriodQueryDto` (with the
+  optional `from`/`to` pair over a `date` column) are the query bases in `@shared/presentation/dto`.
+- `@shared/presentation/reports` has `ownedReportRequest`, which maps the query, the actor, and the
+  translator to an `OwnedReportRequest`, `reportPeriodOf`, and `inlinePdf`, which wraps the PDF in an
+  inline `StreamableFile`.
 - **Other content.** To replace the table, pass the third argument of `buildReport` from a new method
   of the generator; the frame, header, and footer stay the same.
 

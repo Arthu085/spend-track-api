@@ -11,10 +11,10 @@ covers the rules behind them.
 
 - `index.ts`: `TransactionCategoryEntity`, `TransactionCategoryKind`,
   `TRANSACTION_CATEGORY_REPOSITORY`/`TransactionCategoryRepository`,
-  `findVisibleTransactionCategory`, `TransactionCategoryNotFoundError`, and
-  `InactiveTransactionCategoryError`, consumed by `transactions` and `dashboard`.
-- `presentation.ts`: `transactionCategoryName`, the localized name used by the transactions and
-  dashboard responses.
+  `findVisibleTransactionCategory`, `TransactionCategoryNotFoundError`,
+  `InactiveTransactionCategoryError`, and `transactionCategoryName`, the localized name used by the
+  transactions, credit card, recurrence, and dashboard responses and reports, consumed by
+  `transactions` and `dashboard`.
 - `persistence.ts`: `GlobalTransactionCategoriesSeeder`, run by `src/core/database/seeds`, plus
   `TransactionCategoryOrmEntity` and `TransactionCategoryMapper`, used by the transactions
   repository.

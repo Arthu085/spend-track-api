@@ -8,6 +8,7 @@ import {
   type ReportOrientation,
   type ReportTranslate,
 } from '@shared/application/ports';
+import { compareText } from '@shared/application/reports';
 import { startOfDayInTimeZone } from '@shared/application/time';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import type { UserEntity } from '../../domain/entities/user.entity';
@@ -34,12 +35,6 @@ export interface GenerateUsersReportInput {
   issuedBy: string;
   translate: ReportTranslate;
 }
-
-// PostgreSQL's order depends on the database collation, and the Alpine image
-// sorts accented letters after "z".
-const collator = new Intl.Collator('und');
-
-const compareText = (a: string, b: string) => collator.compare(a, b);
 
 @Injectable()
 export class GenerateUsersReportUseCase {

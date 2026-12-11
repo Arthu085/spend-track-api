@@ -14,14 +14,12 @@ import { GetTransactionCategoryUseCase } from '../../application/use-cases/get-t
 import { ListTransactionCategoriesUseCase } from '../../application/use-cases/list-transaction-categories.use-case';
 import { UpdateTransactionCategoryStatusUseCase } from '../../application/use-cases/update-transaction-category-status.use-case';
 import { UpdateTransactionCategoryUseCase } from '../../application/use-cases/update-transaction-category.use-case';
+import { transactionCategoryName } from '../../application/services/transaction-category-name';
 import { CreateTransactionCategoryDto } from '../dto/input/create-transaction-category.dto';
 import { ListTransactionCategoriesQueryDto } from '../dto/input/list-transaction-categories-query.dto';
 import { UpdateTransactionCategoryStatusDto } from '../dto/input/update-transaction-category-status.dto';
 import { UpdateTransactionCategoryDto } from '../dto/input/update-transaction-category.dto';
-import {
-  TransactionCategoryResponseDto,
-  transactionCategoryName,
-} from '../dto/output/transaction-category.response';
+import { TransactionCategoryResponseDto } from '../dto/output/transaction-category.response';
 
 const VISIBILITY_NOTE =
   "Global transaction categories are visible to everyone; personal ones only to their owner, so another user's personal transaction category answers 404 whatever the caller's roles.";

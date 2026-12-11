@@ -13,5 +13,14 @@
     "savings": "Poupança",
     "cash": "Dinheiro / carteira",
     "other": "Outra"
+  },
+  "report": {
+    "title": "Relatório de contas",
+    "name": "Nome",
+    "type": "Tipo",
+    "opening_balance_date": "Data do saldo inicial",
+    "opening_balance": "Saldo inicial (R$)",
+    "current_balance": "Saldo atual (R$)",
+    "status": "Situação"
   }
 }

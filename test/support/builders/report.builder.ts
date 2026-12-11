@@ -5,6 +5,7 @@ import type {
   ReportIssue,
   ReportTranslate,
 } from '@shared/application/ports';
+import type { OwnedReportRequest } from '@shared/application/reports';
 
 const REPORT_TEXTS = { en, 'pt-BR': ptBR };
 
@@ -43,4 +44,20 @@ export function buildReportInput(overrides: Partial<Report> = {}): Report {
     issue: buildReportIssue(),
     ...overrides,
   };
+}
+
+export function buildOwnedReportRequest(): OwnedReportRequest {
+  return {
+    ownerId: 7,
+    issuedBy: 'Jane Doe',
+    timeZone: 'America/Sao_Paulo',
+    orientation: 'PORTRAIT',
+    translate: (key) => `t:${key}`,
+  };
+}
+
+export function mockReportGenerator() {
+  return jest
+    .fn<Promise<Buffer>, [Report]>()
+    .mockResolvedValue(Buffer.from('%PDF-'));
 }

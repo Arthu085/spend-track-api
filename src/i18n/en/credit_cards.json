@@ -28,5 +28,26 @@
   "payment_source": {
     "account": "Paid from account",
     "historical_settlement": "Historical settlement"
+  },
+  "report": {
+    "title": "Credit card report",
+    "name": "Name",
+    "closing_day": "Closing day",
+    "due_day": "Due day",
+    "credit_limit": "Limit (R$)",
+    "outstanding": "Outstanding (R$)",
+    "available_limit": "Available limit (R$)",
+    "status": "Status"
+  },
+  "purchases_report": {
+    "title": "Card purchase report",
+    "period": "Period",
+    "purchase_date": "Date",
+    "description": "Description",
+    "card": "Card",
+    "category": "Category",
+    "installments": "Installments",
+    "amount": "Amount (R$)",
+    "refunded": "Refunded (R$)"
   }
 }

@@ -2,7 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { RecordStatus } from '@shared/domain/enums/record-status.enum';
 import { formatMoney } from '@shared/domain/money';
 import { translateOrFallback } from '@shared/presentation/http';
-import type { CreditCardWithBalance } from '../../../application/services/credit-card-statements';
+import {
+  availableLimitOf,
+  type CreditCardWithBalance,
+} from '../../../application/services/credit-card-statements';
 import type { CreditCardEntity } from '../../../domain/entities/credit-card.entity';
 
 export class CreditCardRefResponseDto {
@@ -89,9 +92,7 @@ export class CreditCardResponseDto {
     dto.dueDay = card.dueDay;
     dto.isDefault = card.isDefault;
     dto.outstanding = formatMoney(balance.outstanding);
-    dto.availableLimit = formatMoney(
-      card.creditLimit - balance.outstanding + balance.creditBalance,
-    );
+    dto.availableLimit = formatMoney(availableLimitOf({ card, balance }));
     dto.creditBalance = formatMoney(balance.creditBalance);
     dto.status = card.status;
     dto.statusLabel = translateOrFallback(

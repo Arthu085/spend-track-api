@@ -18,6 +18,13 @@ export interface CreditCardWithBalance {
   balance: CardBalance;
 }
 
+export function availableLimitOf({
+  card,
+  balance,
+}: CreditCardWithBalance): number {
+  return card.creditLimit - balance.outstanding + balance.creditBalance;
+}
+
 @Injectable()
 export class CreditCardStatements {
   constructor(
