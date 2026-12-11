@@ -44,7 +44,7 @@ planned card charges and investment movements have their own confirmation rules
   to be confirmed only by explicit selection), `confirmable`, `blockedReason` (`INACTIVE_ACCOUNT`,
   `BEFORE_ACCOUNT_OPENING`, or `null`), and `earliestCompletedOn` (the latest opening date of its
   accounts).
-- `POST /transactions/bulk-confirmation` takes 1 to 200 unique `{ uuid, completedOn? }` items, with
+- `PUT /transactions/bulk-confirmation` takes 1 to 200 unique `{ uuid, completedOn? }` items, with
   `completedOn` defaulting to today as in the state route, and answers `200` with `results` and
   `confirmedCount`, `alreadyCompletedCount`, and `failedCount`.
 - It runs in one database transaction under the per-user account lock, each item in its own savepoint
@@ -58,9 +58,9 @@ planned card charges and investment movements have their own confirmation rules
 
 Every route requires abilities on `TRANSACTION` by HTTP method (the
 [financial ability rule](../conventions.md#financial-data-ownership)) and works only on the caller's
-transactions; no ability or role widens that scope. The method decides, not the effect:
-`POST /transactions/bulk-confirmation` requires `CREATE` and `READ`, while confirming one transaction
-through `PUT /transactions/:uuid/state` requires `UPDATE` and `READ`. Lookups
+transactions; no ability or role widens that scope. Confirming transactions changes existing
+records, so `PUT /transactions/bulk-confirmation` requires `UPDATE` and `READ`, like
+`PUT /transactions/:uuid/state`. Lookups
 filter by `user_id` in the query, so another user's transaction is a `404`
 (`TransactionNotFoundError`) for everyone, including admins. References are resolved through the
 owner-scoped lookups of their modules (`findOwnedAccount`, `findVisibleTransactionCategory`), so a

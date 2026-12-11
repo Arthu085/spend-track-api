@@ -508,12 +508,12 @@ describe('MVP acceptance scenarios (e2e)', () => {
     const ledger = await newLedger();
 
     await ledger.agent
-      .put('/api/budgets/2030/3')
+      .post('/api/budgets/2030/3')
       .send({
         totalLimit: '100.00',
         categoryLimits: [{ categoryUuid: ledger.groceries, limit: '50.00' }],
       })
-      .expect(200);
+      .expect(201);
 
     await expense(ledger, { amount: '150.00', state: 'COMPLETED' });
 
@@ -588,9 +588,9 @@ describe('MVP acceptance scenarios (e2e)', () => {
       .expect(201);
 
     await ledger.agent
-      .put('/api/budgets/2030/3')
+      .post('/api/budgets/2030/3')
       .send({ totalLimit: '310.00', categoryLimits: [] })
-      .expect(200);
+      .expect(201);
 
     const summary = await dashboardOf(ledger, 2030, 3);
 
@@ -1036,7 +1036,7 @@ describe('MVP acceptance scenarios (e2e)', () => {
     it('never confirms or lists the transactions of another user in bulk', async () => {
       for (const [, visitor] of visitors) {
         const confirmation = await visitor
-          .post('/api/transactions/bulk-confirmation')
+          .put('/api/transactions/bulk-confirmation')
           .send({ items: [{ uuid: transaction }] })
           .expect(200);
 
@@ -1139,7 +1139,7 @@ describe('MVP acceptance scenarios (e2e)', () => {
         }
 
         await visitor
-          .put('/api/budgets/2030/3')
+          .post('/api/budgets/2030/3')
           .send({
             totalLimit: null,
             categoryLimits: [{ categoryUuid: category, limit: '1.00' }],

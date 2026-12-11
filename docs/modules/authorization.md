@@ -47,13 +47,12 @@ relations without attributes of their own, so neither has its own entity.
 The ability catalog is the full `Action × Subject` cross-product, but not every pair guards a route:
 
 - **In use:** all four `USER` pairs, `(READ, ROLE)` and `(UPDATE, ROLE)`, `(READ, ABILITY)`, all four
-  pairs of `ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `CREDIT_CARD`, and `INVESTMENT`,
-  `(CREATE, RECURRENCE)`, `(READ, RECURRENCE)`, `(UPDATE, RECURRENCE)`, `(READ, BUDGET)`,
-  `(UPDATE, BUDGET)`, `(DELETE, BUDGET)`, and `(READ, DASHBOARD)`.
+  pairs of `ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `CREDIT_CARD`, `INVESTMENT`, and
+  `BUDGET`, `(CREATE, RECURRENCE)`, `(READ, RECURRENCE)`, `(UPDATE, RECURRENCE)`, and
+  `(READ, DASHBOARD)`.
 - **Reserved:** `(CREATE, ROLE)`, `(DELETE, ROLE)`, `(CREATE, ABILITY)`, `(UPDATE, ABILITY)`, and
   `(DELETE, ABILITY)`, the operations that are not manageable at runtime; `(DELETE, RECURRENCE)`,
-  because a recurrence has no delete route and is ended instead; `(CREATE, BUDGET)`, because
-  `PUT /budgets/:year/:month` upserts with `UPDATE`; and `(CREATE, DASHBOARD)`,
+  because a recurrence has no delete route and is ended instead; and `(CREATE, DASHBOARD)`,
   `(UPDATE, DASHBOARD)`, and `(DELETE, DASHBOARD)`, because the dashboard is read-only.
 
 The financial subjects (`ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `RECURRENCE`,

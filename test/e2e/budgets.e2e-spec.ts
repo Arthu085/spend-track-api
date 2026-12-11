@@ -115,14 +115,37 @@ describe('Budgets (e2e)', () => {
     });
   });
 
-  it('saves and replaces the limits of one month only', async () => {
+  it('replaces nothing for a month without a budget', async () => {
     await owner
-      .put(month)
+      .put('/api/budgets/2030/7')
+      .send({ totalLimit: '1.00', categoryLimits: [] })
+      .expect(404);
+
+    const response = await owner.get('/api/budgets/2030/7').expect(200);
+
+    expect(dataOf<BudgetShape>(response.body).updatedAt).toBeNull();
+  });
+
+  it('creates and replaces the limits of one month only', async () => {
+    const created = await owner
+      .post(month)
       .send({
         totalLimit: '999.99',
         categoryLimits: [{ categoryUuid: groceries, limit: '10.00' }],
       })
-      .expect(200);
+      .expect(201);
+
+    expect(dataOf<BudgetShape>(created.body)).toMatchObject({
+      year: 2030,
+      month: 3,
+      totalLimit: '999.99',
+      categoryLimits: [{ category: { uuid: groceries }, limit: '10.00' }],
+    });
+
+    await owner
+      .post(month)
+      .send({ totalLimit: '1.00', categoryLimits: [] })
+      .expect(409);
 
     const saved = await owner
       .put(month)
@@ -200,18 +223,18 @@ describe('Budgets (e2e)', () => {
 
   it('rejects a budget without limits or with an income category', async () => {
     await owner
-      .put('/api/budgets/2030/5')
+      .post('/api/budgets/2030/5')
       .send({ totalLimit: null, categoryLimits: [] })
       .expect(422);
     await owner
-      .put('/api/budgets/2030/5')
+      .post('/api/budgets/2030/5')
       .send({
         totalLimit: null,
         categoryLimits: [{ categoryUuid: salary, limit: '1.00' }],
       })
       .expect(422);
     await owner
-      .put('/api/budgets/2030/13')
+      .post('/api/budgets/2030/13')
       .send({ totalLimit: '1.00', categoryLimits: [] })
       .expect(400);
   });
@@ -223,7 +246,11 @@ describe('Budgets (e2e)', () => {
 
     await admin.delete(month).expect(404);
     await admin
-      .put('/api/budgets/2030/6')
+      .put(month)
+      .send({ totalLimit: '1.00', categoryLimits: [] })
+      .expect(404);
+    await admin
+      .post('/api/budgets/2030/6')
       .send({
         totalLimit: null,
         categoryLimits: [{ categoryUuid: groceries, limit: '1.00' }],

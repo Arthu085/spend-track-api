@@ -1,4 +1,4 @@
-import { Body, Controller, HttpStatus, Query } from '@nestjs/common';
+import { Body, Controller, Query } from '@nestjs/common';
 import { Action } from '@shared/domain/enums/action.enum';
 import { Subject } from '@shared/domain/authorization/subject';
 import { endpoint } from '@shared/presentation/builders';
@@ -47,9 +47,8 @@ export class TransactionConfirmationsController {
   }
 
   @(endpoint()
-    .post('bulk-confirmation')
-    .httpCode(HttpStatus.OK)
-    .ability({ action: Action.CREATE, subject: Subject.TRANSACTION })
+    .put('bulk-confirmation')
+    .ability({ action: Action.UPDATE, subject: Subject.TRANSACTION })
     .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.bulk_confirm')
     .successMessage('success.updated')

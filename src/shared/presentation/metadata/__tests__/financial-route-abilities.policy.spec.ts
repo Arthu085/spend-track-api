@@ -37,7 +37,7 @@ describe('financial route ability policy', () => {
   );
 
   it('covers every financial route', () => {
-    expect(financialRoutes).toHaveLength(72);
+    expect(financialRoutes).toHaveLength(73);
   });
 
   it.each(financialRoutes.map((route) => [route.route, route]))(
