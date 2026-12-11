@@ -16,8 +16,9 @@ document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's budget of the month
-in the path (`/budgets/:year/:month`). Lookups filter by `user_id`, so an admin reading a month sees
+Every route requires abilities on `BUDGET` by HTTP method (the [financial ability rule](../conventions.md#financial-data-ownership);
+the `PUT` upsert requires `UPDATE` and `READ` even when it creates the month) and works only on the
+caller's budget of the month in the path (`/budgets/:year/:month`). Lookups filter by `user_id`, so an admin reading a month sees
 their own budget, never another user's. Categories resolve through the owner-scoped lookup of
 `transaction-categories`, so another user's personal category is a `404`
 (`TransactionCategoryNotFoundError`).

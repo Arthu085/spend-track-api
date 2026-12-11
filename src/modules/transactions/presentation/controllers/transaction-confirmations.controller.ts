@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { endpoint } from '@shared/presentation/builders';
 import {
   CurrentActor,
@@ -24,6 +26,7 @@ export class TransactionConfirmationsController {
 
   @(endpoint()
     .get('pending-confirmations')
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .successMessage('success.ok')
     .tags('transactions')
     .summary('List every planned transaction you can review for confirmation')
@@ -46,6 +49,8 @@ export class TransactionConfirmationsController {
   @(endpoint()
     .post('bulk-confirmation')
     .httpCode(HttpStatus.OK)
+    .ability({ action: Action.CREATE, subject: Subject.TRANSACTION })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.bulk_confirm')
     .successMessage('success.updated')
     .tags('transactions')

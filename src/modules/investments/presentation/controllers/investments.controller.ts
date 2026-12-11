@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -24,7 +26,7 @@ import { UpdateInvestmentDto } from '../dto/input/update-investment.dto';
 import { InvestmentResponseDto } from '../dto/output/investment.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's investment answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's investment answers 404, whatever abilities or roles the caller has.";
 
 function optionalMoney(value: string | null | undefined): number | null {
   return value === undefined || value === null ? null : parseMoney(value);
@@ -44,6 +46,7 @@ export class InvestmentsController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .successMessage('success.ok')
     .tags('investments')
     .summary("List the authenticated user's investments, reserves, and goals")
@@ -75,6 +78,7 @@ export class InvestmentsController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .successMessage('success.ok')
     .tags('investments')
     .summary('Get one of your investments by uuid')
@@ -96,6 +100,7 @@ export class InvestmentsController {
 
   @(endpoint()
     .get(':uuid/pending-operations')
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .successMessage('success.ok')
     .tags('investments')
     .summary('Summarize the planned movements of one of your investments')
@@ -117,6 +122,8 @@ export class InvestmentsController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('Investment.create')
     .successMessage('success.created')
     .tags('investments')
@@ -144,6 +151,8 @@ export class InvestmentsController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('Investment.update')
     .successMessage('success.updated')
     .tags('investments')
@@ -178,6 +187,8 @@ export class InvestmentsController {
 
   @(endpoint()
     .put(':uuid/status')
+    .ability({ action: Action.UPDATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('Investment.update_status')
     .successMessage('success.updated')
     .tags('investments')
@@ -211,6 +222,8 @@ export class InvestmentsController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('Investment.delete')
     .successMessage('success.deleted')
     .tags('investments')

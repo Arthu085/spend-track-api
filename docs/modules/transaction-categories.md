@@ -28,7 +28,9 @@ covers the rules behind them.
 - Every user sees the global catalog plus their own personal categories. Another user's personal
   category is a `404` (`TransactionCategoryNotFoundError`), including for admins, because lookups apply the
   visibility rule in the query.
-- Routes need authentication but no ability.
+- Every route requires abilities on `TRANSACTION_CATEGORY` by HTTP method (the
+  [financial ability rule](../conventions.md#financial-data-ownership)), listing the global catalog included. No ability or role widens
+  the visibility rule.
 - `GET /transaction-categories` is paginated like every list (`page`, `limit`), defaults to `ACTIVE`, and orders
   by kind, then stored name.
 

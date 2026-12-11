@@ -46,9 +46,22 @@ relations without attributes of their own, so neither has its own entity.
 
 The ability catalog is the full `Action × Subject` cross-product, but not every pair guards a route:
 
-- **In use:** all four `USER` pairs, `(READ, ROLE)` and `(UPDATE, ROLE)`, and `(READ, ABILITY)`.
+- **In use:** all four `USER` pairs, `(READ, ROLE)` and `(UPDATE, ROLE)`, `(READ, ABILITY)`, all four
+  pairs of `ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `CREDIT_CARD`, and `INVESTMENT`,
+  `(CREATE, RECURRENCE)`, `(READ, RECURRENCE)`, `(UPDATE, RECURRENCE)`, `(READ, BUDGET)`,
+  `(UPDATE, BUDGET)`, `(DELETE, BUDGET)`, and `(READ, DASHBOARD)`.
 - **Reserved:** `(CREATE, ROLE)`, `(DELETE, ROLE)`, `(CREATE, ABILITY)`, `(UPDATE, ABILITY)`, and
-  `(DELETE, ABILITY)`, the operations that are not manageable at runtime.
+  `(DELETE, ABILITY)`, the operations that are not manageable at runtime; `(DELETE, RECURRENCE)`,
+  because a recurrence has no delete route and is ended instead; `(CREATE, BUDGET)`, because
+  `PUT /budgets/:year/:month` upserts with `UPDATE`; and `(CREATE, DASHBOARD)`,
+  `(UPDATE, DASHBOARD)`, and `(DELETE, DASHBOARD)`, because the dashboard is read-only.
+
+The financial subjects (`ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `RECURRENCE`,
+`CREDIT_CARD`, `INVESTMENT`, `BUDGET`, `DASHBOARD`, listed in `FINANCIAL_SUBJECTS`) are required by
+HTTP method, and unlike administrative CREATE routes, financial `POST` routes also require `READ`
+([financial data ownership](../conventions.md#financial-data-ownership)). A financial ability only
+gates access to the caller's own records: owner scoping still applies, so no grant, `ADMIN`'s
+included, exposes another user's finances.
 
 Reserved pairs are seeded, held by `ADMIN`, and grantable, but **authorize nothing** until a route
 requires them. They are kept on purpose: the full cross-product keeps every enum-valid payload

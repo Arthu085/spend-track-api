@@ -129,8 +129,8 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
   under `GET /<module>/reports/<name>`.
 - The route requires `READ` on the subject it lists, is audited, uses `.use(ReportThrottle())` and
   `Cache-Control: no-store`, declares `.pdfResponse('<description>')`, and returns a `StreamableFile`.
-  A report of financial records requires no ability and lists only the caller's own records, as in
-  [Financial data ownership](#financial-data-ownership).
+  A report of financial records requires `READ` on its module's subject and still lists only the
+  caller's own records, as in [Financial data ownership](#financial-data-ownership).
 - The use-case caps the number of rows and never loads more than the cap plus one. An empty or
   oversized result is a `422` domain error with no PDF. Financial reports use the shared cap and
   errors from `@shared/application/reports`.
@@ -164,7 +164,8 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
   many roles; effective abilities are the union of their active roles' grants. The catalog is defined
   in code and seeded; there is no runtime CRUD for it.
 - `.ability({ action, subject })` requirements are ANDed. UPDATE and DELETE routes also require READ
-  on the same subject; CREATE does not.
+  on the same subject. Administrative CREATE routes do not; financial CREATE routes do (see
+  [Financial data ownership](#financial-data-ownership)).
 - Abilities and the access token's user and session are re-checked against the database on every
   request, so revocations apply immediately.
 
@@ -173,12 +174,21 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
 Every financial record (accounts, personal transaction categories, preferences, transactions, and the records later phases
 add) belongs to exactly one user through a `user_id` FK, and only that user can read or change it.
 
-- **Ownership is enforced by the API, never by the client.** Financial routes need authentication
-  but no ability, take the owner from `@CurrentActor()` (`actor.id`), and never accept an owner from
-  the request. Repositories filter by owner in the query itself (`findByUuidForOwner`,
-  `findAllByOwner`, `findVisibleByUuid`), so a record outside the caller's scope is never loaded.
-- **Abilities and roles never widen it.** `ADMIN` and every other ability apply to administrative
-  features only; an admin reaches another user's finances exactly like any other user: not at all.
+- **Ownership is enforced by the API, never by the client.** Financial routes take the owner from
+  `@CurrentActor()` (`actor.id`) and never accept an owner from the request. Repositories filter by
+  owner in the query itself (`findByUuidForOwner`, `findAllByOwner`, `findVisibleByUuid`), so a record
+  outside the caller's scope is never loaded.
+- **Financial routes require their module's ability.** Each financial module has one subject
+  (`ACCOUNT`, `TRANSACTION`, `TRANSACTION_CATEGORY`, `RECURRENCE`, `CREDIT_CARD`, `INVESTMENT`,
+  `BUDGET`, `DASHBOARD`), and every route of the module, its reports and action routes included,
+  requires abilities on it by HTTP method: `GET` requires `READ`; `POST` requires `CREATE` and `READ`;
+  `PATCH` and `PUT` require `UPDATE` and `READ`; `DELETE` requires `DELETE` and `READ`. Unlike
+  administrative CREATE routes, financial `POST` routes also require `READ`, so every financial write
+  needs read access to the same records. `preferences` is the exception: it requires authentication
+  only.
+- **Abilities and roles never widen it.** An ability only lets a user reach their own records; it
+  never exposes another user's. `ADMIN` holds every ability and still reaches another user's finances
+  exactly like any other user: not at all.
 - **Foreign records are not found.** A record owned by someone else answers `404` with the module's
   not-found error, the same as a missing one, so its existence never leaks. Reserve `403` for rules
   about the target itself, such as read-only global transaction categories.

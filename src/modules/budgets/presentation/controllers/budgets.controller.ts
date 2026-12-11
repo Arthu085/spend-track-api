@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
 import {
@@ -15,7 +17,7 @@ import { SaveBudgetDto } from '../dto/input/save-budget.dto';
 import { BudgetResponseDto } from '../dto/output/budget.response';
 
 const OWNERSHIP_NOTE =
-  "Available to every authenticated user, without any ability, and always scoped to the caller's own budget.";
+  "Always scoped to the caller's own budget, whatever abilities or roles the caller has.";
 
 @Controller('budgets')
 export class BudgetsController {
@@ -27,6 +29,7 @@ export class BudgetsController {
 
   @(endpoint()
     .get(':year/:month')
+    .ability({ action: Action.READ, subject: Subject.BUDGET })
     .successMessage('success.ok')
     .tags('budgets')
     .summary('Get your budget for a month')
@@ -51,6 +54,8 @@ export class BudgetsController {
 
   @(endpoint()
     .put(':year/:month')
+    .ability({ action: Action.UPDATE, subject: Subject.BUDGET })
+    .ability({ action: Action.READ, subject: Subject.BUDGET })
     .audit('Budget.update')
     .successMessage('success.updated')
     .tags('budgets')
@@ -89,6 +94,8 @@ export class BudgetsController {
 
   @(endpoint()
     .delete(':year/:month')
+    .ability({ action: Action.DELETE, subject: Subject.BUDGET })
+    .ability({ action: Action.READ, subject: Subject.BUDGET })
     .audit('Budget.delete')
     .successMessage('success.deleted')
     .tags('budgets')

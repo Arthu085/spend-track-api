@@ -56,7 +56,11 @@ planned card charges and investment movements have their own confirmation rules
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's transactions. Lookups
+Every route requires abilities on `TRANSACTION` by HTTP method (the
+[financial ability rule](../conventions.md#financial-data-ownership)) and works only on the caller's
+transactions; no ability or role widens that scope. The method decides, not the effect:
+`POST /transactions/bulk-confirmation` requires `CREATE` and `READ`, while confirming one transaction
+through `PUT /transactions/:uuid/state` requires `UPDATE` and `READ`. Lookups
 filter by `user_id` in the query, so another user's transaction is a `404`
 (`TransactionNotFoundError`) for everyone, including admins. References are resolved through the
 owner-scoped lookups of their modules (`findOwnedAccount`, `findVisibleTransactionCategory`), so a
@@ -122,7 +126,7 @@ Invalid or repeated sorting parameters receive a localized validation error (`40
 ## Report
 
 `GET /transactions/reports/list` (`TransactionsReportsController`, `GenerateTransactionsReportUseCase`) returns a PDF built on the shared
-[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+[report base](../core.md#pdf-reports). It requires `READ` on `TRANSACTION`, lists only the caller's records, and is
 audited as `Transaction.report`.
 
 - **Content.** Date, description, translated type, category, account (`source » destination` for a transfer), translated state, and amount in reais, negative for expenses.

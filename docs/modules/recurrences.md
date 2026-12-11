@@ -26,7 +26,9 @@ payloads are in Swagger; this document covers the rules behind them.
 
 ## Ownership
 
-Every route needs authentication but no ability and works only on the caller's recurrences. Lookups
+Every route, occurrences and saving plans included, requires abilities on `RECURRENCE` by HTTP
+method (the [financial ability rule](../conventions.md#financial-data-ownership)) and works only on the caller's recurrences; no
+ability or role widens that scope. Lookups
 filter by `user_id`, so a foreign recurrence is a `404` (`RecurrenceNotFoundError`) for everyone,
 including admins. Occurrences are looked up inside their owned recurrence
 (`RecurrenceOccurrenceNotFoundError`, `404`), and accounts, cards, and categories resolve through the
@@ -114,7 +116,7 @@ sorting parameters receive a localized validation error (`400`).
 ## Report
 
 `GET /recurrences/reports/list` (`RecurrencesReportsController`, `GenerateRecurrencesReportUseCase`) returns a PDF built on the shared
-[report base](../core.md#pdf-reports). It requires no ability, lists only the caller's records, and is
+[report base](../core.md#pdf-reports). It requires `READ` on `RECURRENCE`, lists only the caller's records, and is
 audited as `Recurrence.report`.
 
 - **Content.** Description, translated type and frequency, category, target (account, card, or `account » investment` for a contribution), next occurrence date (`-` unless active), state on today, and amount in reais, negative for expenses.

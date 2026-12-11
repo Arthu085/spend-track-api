@@ -5,6 +5,8 @@ import {
   Query,
   type StreamableFile,
 } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { endpoint } from '@shared/presentation/builders';
 import {
   CurrentActor,
@@ -29,13 +31,14 @@ export class TransactionsReportsController {
 
   @(endpoint()
     .get('list')
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .use(ReportThrottle())
     .use(Header('Cache-Control', 'no-store'))
     .audit('Transaction.report')
     .tags('transactions')
     .summary('Generate the report of your transactions as a PDF')
     .description(
-      "Lists transactions by date, newest first. from/to are inclusive on date, and accountUuid matches the source or the destination account. Filters combine with AND. Scoped to the authenticated user, whatever the caller's roles. Text follows the request language. Limited to 10 requests per minute.",
+      'Lists transactions by date, newest first. from/to are inclusive on date, and accountUuid matches the source or the destination account. Filters combine with AND. Scoped to the authenticated user, whatever abilities or roles the caller has. Text follows the request language. Limited to 10 requests per minute.',
     )
     .pdfResponse('The PDF file, without the response envelope.')
     .errorResponse(

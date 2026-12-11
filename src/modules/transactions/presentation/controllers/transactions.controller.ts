@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -22,7 +24,7 @@ import { UpdateTransactionDto } from '../dto/input/update-transaction.dto';
 import { TransactionResponseDto } from '../dto/output/transaction.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's transaction answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's transaction answers 404, whatever abilities or roles the caller has.";
 
 const REFERENCES_NOTE =
   'Accounts and categories resolve within your own records (404 otherwise) and must be active when set (409).';
@@ -40,6 +42,7 @@ export class TransactionsController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .successMessage('success.ok')
     .tags('transactions')
     .summary("List the authenticated user's transactions")
@@ -76,6 +79,7 @@ export class TransactionsController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .successMessage('success.ok')
     .tags('transactions')
     .summary('Get one of your transactions by uuid')
@@ -96,6 +100,8 @@ export class TransactionsController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.TRANSACTION })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.create')
     .successMessage('success.created')
     .tags('transactions')
@@ -136,6 +142,8 @@ export class TransactionsController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.TRANSACTION })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.update')
     .successMessage('success.updated')
     .tags('transactions')
@@ -181,6 +189,8 @@ export class TransactionsController {
 
   @(endpoint()
     .put(':uuid/state')
+    .ability({ action: Action.UPDATE, subject: Subject.TRANSACTION })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.update_state')
     .successMessage('success.updated')
     .tags('transactions')
@@ -218,6 +228,8 @@ export class TransactionsController {
 
   @(endpoint()
     .delete(':uuid')
+    .ability({ action: Action.DELETE, subject: Subject.TRANSACTION })
+    .ability({ action: Action.READ, subject: Subject.TRANSACTION })
     .audit('Transaction.delete')
     .successMessage('success.deleted')
     .tags('transactions')

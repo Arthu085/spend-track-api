@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { parseMoney } from '@shared/domain/money';
 import { endpoint } from '@shared/presentation/builders';
@@ -20,7 +22,7 @@ import { UpdateInvestmentMovementStateDto } from '../dto/input/update-investment
 import { InvestmentMovementResponseDto } from '../dto/output/investment-movement.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's investment, movement, or account answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's investment, movement, or account answers 404, whatever abilities or roles the caller has.";
 
 @Controller('investments')
 export class InvestmentMovementsController {
@@ -33,6 +35,7 @@ export class InvestmentMovementsController {
 
   @(endpoint()
     .get(':uuid/movements')
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .successMessage('success.ok')
     .tags('investments')
     .summary(
@@ -67,6 +70,8 @@ export class InvestmentMovementsController {
   @(endpoint()
     .post(':uuid/movements')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('InvestmentMovement.create')
     .successMessage('success.created')
     .tags('investments')
@@ -109,6 +114,8 @@ export class InvestmentMovementsController {
   @(endpoint()
     .post(':uuid/valuations')
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('InvestmentMovement.valuate')
     .successMessage('success.created')
     .tags('investments')
@@ -143,6 +150,8 @@ export class InvestmentMovementsController {
 
   @(endpoint()
     .put(':uuid/movements/:movementUuid/state')
+    .ability({ action: Action.UPDATE, subject: Subject.INVESTMENT })
+    .ability({ action: Action.READ, subject: Subject.INVESTMENT })
     .audit('InvestmentMovement.update_state')
     .successMessage('success.updated')
     .tags('investments')

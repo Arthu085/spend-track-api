@@ -1,4 +1,6 @@
 import { Body, Controller, HttpStatus, Param, Query } from '@nestjs/common';
+import { Action } from '@shared/domain/enums/action.enum';
+import { Subject } from '@shared/domain/authorization/subject';
 import { PaginatedResult } from '@shared/application/dto';
 import { financeToday } from '@shared/domain/calendar';
 import { parseMoney } from '@shared/domain/money';
@@ -27,7 +29,7 @@ import { SavingStrategyDto } from '../dto/input/saving-strategy.dto';
 import { RecurrenceResponseDto } from '../dto/output/recurrence.response';
 
 const OWNERSHIP_NOTE =
-  "Scoped to the authenticated user: another user's recurrence answers 404, whatever the caller's roles.";
+  "Scoped to the authenticated user: another user's recurrence answers 404, whatever abilities or roles the caller has.";
 
 const savingStrategyOf = (
   dto: SavingStrategyDto | null | undefined,
@@ -52,6 +54,7 @@ export class RecurrencesController {
 
   @(endpoint()
     .get()
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .successMessage('success.ok')
     .tags('recurrences')
     .summary("List the authenticated user's recurrences")
@@ -85,6 +88,7 @@ export class RecurrencesController {
 
   @(endpoint()
     .get(':uuid')
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .successMessage('success.ok')
     .tags('recurrences')
     .summary('Get one of your recurrences by uuid')
@@ -106,6 +110,8 @@ export class RecurrencesController {
   @(endpoint()
     .post()
     .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('Recurrence.create')
     .successMessage('success.created')
     .tags('recurrences')
@@ -156,6 +162,8 @@ export class RecurrencesController {
 
   @(endpoint()
     .patch(':uuid')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('Recurrence.update')
     .successMessage('success.updated')
     .tags('recurrences')
@@ -202,6 +210,8 @@ export class RecurrencesController {
 
   @(endpoint()
     .put(':uuid/state')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('Recurrence.updateState')
     .successMessage('success.updated')
     .tags('recurrences')
@@ -235,6 +245,8 @@ export class RecurrencesController {
 
   @(endpoint()
     .put(':uuid/end')
+    .ability({ action: Action.UPDATE, subject: Subject.RECURRENCE })
+    .ability({ action: Action.READ, subject: Subject.RECURRENCE })
     .audit('Recurrence.end')
     .successMessage('success.updated')
     .tags('recurrences')
