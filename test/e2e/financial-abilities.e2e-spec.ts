@@ -172,7 +172,7 @@ describe('Financial route abilities (e2e)', () => {
   }
 
   it('covers every financial route', () => {
-    expect(FINANCIAL_ROUTES).toHaveLength(73);
+    expect(FINANCIAL_ROUTES).toHaveLength(74);
   });
 
   it.each(FINANCIAL_ROUTES)(

@@ -11,6 +11,10 @@ import {
 } from '@shared/presentation/decorators';
 import type { AuthenticatedUser } from '@shared/presentation/http';
 import { ParseUuidParamPipe } from '@shared/presentation/pipes';
+import {
+  CreateCreditCardPurchaseBatchUseCase,
+  type CreditCardPurchaseBatchItem,
+} from '../../application/use-cases/create-credit-card-purchase-batch.use-case';
 import { CreateCreditCardPurchaseUseCase } from '../../application/use-cases/create-credit-card-purchase.use-case';
 import { CreateCreditCardRefundUseCase } from '../../application/use-cases/create-credit-card-refund.use-case';
 import { DeleteCreditCardPurchaseUseCase } from '../../application/use-cases/delete-credit-card-purchase.use-case';
@@ -18,12 +22,27 @@ import { DeleteCreditCardRefundUseCase } from '../../application/use-cases/delet
 import { GetCreditCardPurchaseUseCase } from '../../application/use-cases/get-credit-card-purchase.use-case';
 import { ListCreditCardPurchasesUseCase } from '../../application/use-cases/list-credit-card-purchases.use-case';
 import { UpdateCreditCardPurchaseUseCase } from '../../application/use-cases/update-credit-card-purchase.use-case';
+import { CreateCreditCardPurchaseBatchDto } from '../dto/input/create-credit-card-purchase-batch.dto';
 import { CreateCreditCardPurchaseDto } from '../dto/input/create-credit-card-purchase.dto';
 import { CreateCreditCardRefundDto } from '../dto/input/create-credit-card-refund.dto';
 import { ListCreditCardPurchasesQueryDto } from '../dto/input/list-credit-card-purchases-query.dto';
 import { UpdateCreditCardPurchaseDto } from '../dto/input/update-credit-card-purchase.dto';
 import { CreditCardPurchaseResponseDto } from '../dto/output/credit-card-purchase.response';
 import { CreditCardRefundResponseDto } from '../dto/output/credit-card-refund.response';
+
+function toPurchaseInput(
+  dto: CreateCreditCardPurchaseDto,
+): CreditCardPurchaseBatchItem {
+  return {
+    cardUuid: dto.cardUuid,
+    categoryUuid: dto.categoryUuid,
+    description: dto.description,
+    amount: parseMoney(dto.amount),
+    purchaseDate: dto.purchaseDate,
+    installmentCount: dto.installmentCount ?? 1,
+    notes: dto.notes ?? null,
+  };
+}
 
 const OWNERSHIP_NOTE =
   "Scoped to the authenticated user: another user's purchase answers 404, whatever abilities or roles the caller has.";
@@ -34,6 +53,7 @@ export class CreditCardPurchasesController {
     private readonly listCreditCardPurchases: ListCreditCardPurchasesUseCase,
     private readonly getCreditCardPurchase: GetCreditCardPurchaseUseCase,
     private readonly createCreditCardPurchase: CreateCreditCardPurchaseUseCase,
+    private readonly createCreditCardPurchaseBatch: CreateCreditCardPurchaseBatchUseCase,
     private readonly createCreditCardRefund: CreateCreditCardRefundUseCase,
     private readonly updateCreditCardPurchase: UpdateCreditCardPurchaseUseCase,
     private readonly deleteCreditCardPurchase: DeleteCreditCardPurchaseUseCase,
@@ -122,16 +142,48 @@ export class CreditCardPurchasesController {
   ): Promise<CreditCardPurchaseResponseDto> {
     const purchase = await this.createCreditCardPurchase.execute({
       ownerId: actor.id,
-      cardUuid: dto.cardUuid,
-      categoryUuid: dto.categoryUuid,
-      description: dto.description,
-      amount: parseMoney(dto.amount),
-      purchaseDate: dto.purchaseDate,
-      installmentCount: dto.installmentCount ?? 1,
-      notes: dto.notes ?? null,
+      ...toPurchaseInput(dto),
     });
 
     return CreditCardPurchaseResponseDto.fromDomain(purchase, translate);
+  }
+
+  @(endpoint()
+    .post('batch')
+    .httpCode(HttpStatus.CREATED)
+    .ability({ action: Action.CREATE, subject: Subject.CREDIT_CARD })
+    .ability({ action: Action.READ, subject: Subject.CREDIT_CARD })
+    .audit('CreditCardPurchase.batch_create')
+    .successMessage('success.created')
+    .tags('credit-cards')
+    .summary('Record several credit card purchases at once')
+    .description(
+      'Records every purchase with the rules of POST /credit-card-purchases, in one database transaction holding your card lock, and returns them in the order sent. Any failure, such as a card or category not found (404), inactive (409), or not an expense category (422), rolls back the whole batch, so nothing is recorded.',
+    )
+    .errorResponse(HttpStatus.NOT_FOUND, 'A card or category was not found.')
+    .errorResponse(HttpStatus.CONFLICT, 'A card or category is inactive.')
+    .errorResponse(
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      'A category is not an expense category, or an amount is too small for its installments.',
+    )
+    .body(CreateCreditCardPurchaseBatchDto)
+    .response(CreditCardPurchaseResponseDto, HttpStatus.CREATED, {
+      isArray: true,
+    })
+    .build())
+  async createBatch(
+    @Body() dto: CreateCreditCardPurchaseBatchDto,
+    @CurrentActor() actor: AuthenticatedUser,
+    @Translator() translate: Translate,
+  ): Promise<CreditCardPurchaseResponseDto[]> {
+    const purchases = await this.createCreditCardPurchaseBatch.execute(
+      actor.id,
+      dto.purchases.map(toPurchaseInput),
+    );
+
+    return purchases.map((purchase) =>
+      CreditCardPurchaseResponseDto.fromDomain(purchase, translate),
+    );
   }
 
   @(endpoint()
