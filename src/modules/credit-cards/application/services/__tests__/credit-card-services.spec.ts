@@ -83,6 +83,27 @@ describe('CreditCardInvoiceAssigner', () => {
     expect(create).toHaveBeenCalledTimes(3);
   });
 
+  it('bills a purchase on the closing day from the next invoice on', async () => {
+    const { assigner } = setup();
+
+    const invoices = await assigner.invoicesFrom(
+      buildCreditCard({ id: 4, closingDay: 3, dueDay: 10 }),
+      '2026-10-03',
+      10,
+    );
+
+    expect(
+      invoices
+        .slice(0, 3)
+        .map(({ closingDate, dueDate }) => [closingDate, dueDate]),
+    ).toEqual([
+      ['2026-11-03', '2026-11-10'],
+      ['2026-12-03', '2026-12-10'],
+      ['2027-01-03', '2027-01-10'],
+    ]);
+    expect(invoices[9].dueDate).toBe('2027-08-10');
+  });
+
   it('reuses stored invoices and skips one that its snapshot already closed', async () => {
     const closedEarlier = buildCreditCardInvoice({
       uuid: 'stored-nov',
