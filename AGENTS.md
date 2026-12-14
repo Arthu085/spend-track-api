@@ -22,6 +22,8 @@ Always read [`docs/conventions.md`](docs/conventions.md). Then read what matches
   access level.
 - Schema changes need `npm run migration:generate`; never edit generated migrations.
 - New env vars go in `.env.example` and `env.validation.ts`; never commit `.env`.
+- Every permission denial states the permissions or role that grant access; see
+  [Security, authentication, and authorization](docs/conventions.md#security-authentication-and-authorization).
 - Update invalidated docs, translations (`pt-BR` + `en`), and Swagger in the same change.
 
 ## Gate

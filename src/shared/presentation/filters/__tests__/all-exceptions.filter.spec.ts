@@ -423,6 +423,41 @@ describe('AllExceptionsFilter', () => {
       );
     });
 
+    it('states the missing abilities in the message, each formatted from its translated labels', () => {
+      const { service, translate } = createI18n();
+      const filter = new AllExceptionsFilter(service);
+      const { host } = createHost({ i18nContext: { lang: 'en' } });
+
+      const error = new MissingAbilityError([
+        { action: Action.READ, subject: Subject.USER },
+        { action: Action.UPDATE, subject: Subject.ROLE },
+      ]);
+
+      filter.catch(error, host);
+
+      expect(translate).toHaveBeenCalledWith('authorization.required_ability', {
+        args: {
+          action: 'translated:enums.action.read',
+          subject: 'translated:authorization.subject_label.user',
+        },
+        lang: 'en',
+      });
+      expect(translate).toHaveBeenCalledWith('authorization.required_ability', {
+        args: {
+          action: 'translated:enums.action.update',
+          subject: 'translated:authorization.subject_label.role',
+        },
+        lang: 'en',
+      });
+      expect(translate).toHaveBeenCalledWith(error.messageKey, {
+        args: {
+          abilities:
+            'translated:authorization.required_ability, translated:authorization.required_ability',
+        },
+        lang: 'en',
+      });
+    });
+
     it('threads the resolved request language into the label lookups, not just the message', () => {
       const { service, translate } = createI18n();
       const filter = new AllExceptionsFilter(service);
