@@ -109,6 +109,13 @@ payments are recorded history: they are never pending, and archiving never chang
   `CreditCardInstallmentsExceedAmountError` (`422`).
 - Installment `k` goes to the invoice `k - 1` months after the first one, and its `date` is the
   purchase date shifted by `k - 1` months (clamped).
+- `POST /credit-card-purchases/batch` records 1 to 100 purchases (`purchases`, each with the body
+  of a single purchase) with the same rules and abilities, in one transaction under the per-user
+  card lock (`CreateCreditCardPurchaseBatchUseCase` delegates each one to
+  `CreateCreditCardPurchaseUseCase`). Any failure rolls the whole batch back, so nothing is recorded;
+  the created purchases are returned in the order sent. It is audited as
+  `CreditCardPurchase.batch_create`. The client uses it to save several purchases from one form and
+  imported card statements; the API does not detect purchases already recorded.
 - `PATCH` changes only `description`, `categoryUuid`, and `notes`; the amount, date, card, and
   installments never change. To correct them, delete and record the purchase again.
 - A purchase is deletable (`deletable` in the response) only while every installment is on an open

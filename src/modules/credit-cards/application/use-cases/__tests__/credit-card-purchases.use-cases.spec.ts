@@ -28,6 +28,7 @@ import type { CreditCardPurchaseRepository } from '../../../domain/repositories/
 import type { CreditCardRefundRepository } from '../../../domain/repositories/credit-card-refund.repository';
 import type { CreditCardRepository } from '../../../domain/repositories/credit-card.repository';
 import type { CreditCardInvoiceAssigner } from '../../services/credit-card-invoice-assigner';
+import { CreateCreditCardPurchaseBatchUseCase } from '../create-credit-card-purchase-batch.use-case';
 import { CreateCreditCardPurchaseUseCase } from '../create-credit-card-purchase.use-case';
 import { CreateCreditCardRefundUseCase } from '../create-credit-card-refund.use-case';
 import { DeleteCreditCardPurchaseUseCase } from '../delete-credit-card-purchase.use-case';
@@ -212,6 +213,60 @@ describe('credit card purchase use-cases', () => {
     await expect(
       useCase.execute({ ...purchaseInput, amount: 2 }),
     ).rejects.toThrow(CreditCardInstallmentsExceedAmountError);
+  });
+
+  it('records a batch in one transaction under the card lock, in order', async () => {
+    const context = setup();
+    let transactions = 0;
+
+    const useCase = new CreateCreditCardPurchaseBatchUseCase(
+      context.cards,
+      {
+        ...transactionManager,
+        runInTransaction: <T>(work: () => Promise<T>): Promise<T> => {
+          transactions += 1;
+          return work();
+        },
+      },
+      createUseCase(context),
+    );
+
+    const { ownerId, ...item } = purchaseInput;
+
+    const purchases = await useCase.execute(ownerId, [
+      item,
+      { ...item, description: 'Sofa', installmentCount: 1 },
+    ]);
+
+    expect(transactions).toBe(1);
+    expect(context.calls[0]).toBe('lock-cards');
+    expect(
+      purchases.map(({ description, installments }) => [
+        description,
+        installments.length,
+      ]),
+    ).toEqual([
+      ['TV', 3],
+      ['Sofa', 1],
+    ]);
+    expect(context.purchases.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops a batch at the first purchase that fails', async () => {
+    const context = setup();
+
+    const useCase = new CreateCreditCardPurchaseBatchUseCase(
+      context.cards,
+      transactionManager,
+      createUseCase(context),
+    );
+
+    const { ownerId, ...item } = purchaseInput;
+
+    await expect(
+      useCase.execute(ownerId, [{ ...item, categoryUuid: 'salary' }, item]),
+    ).rejects.toThrow(CreditCardPurchaseCategoryKindError);
+    expect(context.purchases.create).not.toHaveBeenCalled();
   });
 
   it('lists and gets purchases of the owner', async () => {

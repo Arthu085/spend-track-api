@@ -14,6 +14,7 @@ import {
 import { buildTransactionCategory } from '@test/support/builders/transaction-category.builder';
 import { mockOf } from '@test/support/mocks/mock-of';
 import type { CancelCreditCardPaymentUseCase } from '../../../application/use-cases/cancel-credit-card-payment.use-case';
+import type { CreateCreditCardPurchaseBatchUseCase } from '../../../application/use-cases/create-credit-card-purchase-batch.use-case';
 import type { CreateCreditCardPurchaseUseCase } from '../../../application/use-cases/create-credit-card-purchase.use-case';
 import type { CreateCreditCardRefundUseCase } from '../../../application/use-cases/create-credit-card-refund.use-case';
 import type { CreateCreditCardUseCase } from '../../../application/use-cases/create-credit-card.use-case';
@@ -352,6 +353,7 @@ describe('CreditCardPurchasesController', () => {
   const execute = jest.fn().mockResolvedValue(purchase);
   const refundExecute = jest.fn().mockResolvedValue(buildCreditCardRefund());
   const deleteExecute = jest.fn().mockResolvedValue(undefined);
+  const batchExecute = jest.fn().mockResolvedValue([purchase, purchase]);
 
   const listExecute = jest
     .fn()
@@ -361,6 +363,7 @@ describe('CreditCardPurchasesController', () => {
     mockOf<ListCreditCardPurchasesUseCase>({ execute: listExecute }),
     mockOf<GetCreditCardPurchaseUseCase>({ execute }),
     mockOf<CreateCreditCardPurchaseUseCase>({ execute }),
+    mockOf<CreateCreditCardPurchaseBatchUseCase>({ execute: batchExecute }),
     mockOf<CreateCreditCardRefundUseCase>({ execute: refundExecute }),
     mockOf<UpdateCreditCardPurchaseUseCase>({ execute }),
     mockOf<DeleteCreditCardPurchaseUseCase>({ execute: deleteExecute }),
@@ -427,6 +430,50 @@ describe('CreditCardPurchasesController', () => {
         notes: null,
       }),
     );
+  });
+
+  it('creates a batch of purchases in cents and serializes each one', async () => {
+    const created = await controller.createBatch(
+      {
+        purchases: [
+          {
+            cardUuid: 'card-uuid',
+            categoryUuid: 'category-uuid',
+            description: 'Shoes',
+            amount: '300.00',
+            purchaseDate: '2026-10-29',
+          },
+          {
+            cardUuid: 'card-uuid',
+            categoryUuid: 'category-uuid',
+            description: 'Sofa',
+            amount: '1680.00',
+            purchaseDate: '2026-10-03',
+            installmentCount: 10,
+            notes: 'Living room',
+          },
+        ],
+      },
+      actor,
+      translate,
+    );
+
+    expect(batchExecute).toHaveBeenCalledWith(41, [
+      expect.objectContaining({
+        amount: 30000,
+        installmentCount: 1,
+        notes: null,
+      }),
+      expect.objectContaining({
+        amount: 168000,
+        installmentCount: 10,
+        notes: 'Living room',
+      }),
+    ]);
+    expect(created.map(({ uuid }) => uuid)).toEqual([
+      'purchase-uuid',
+      'purchase-uuid',
+    ]);
   });
 
   it('records refunds, updates, and deletes', async () => {

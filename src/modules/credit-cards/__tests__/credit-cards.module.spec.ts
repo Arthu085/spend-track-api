@@ -62,6 +62,11 @@ describe('CreditCardsModule routes', () => {
       ['CreditCardPurchasesController', 'POST /credit-card-purchases', false],
       [
         'CreditCardPurchasesController',
+        'POST /credit-card-purchases/batch',
+        false,
+      ],
+      [
+        'CreditCardPurchasesController',
         'POST /credit-card-purchases/:uuid/refunds',
         false,
       ],
