@@ -27,7 +27,9 @@ shared exception filter reads the error, so they cannot belong to a business mod
 `AbilitiesGuard` passes routes without ability metadata. Otherwise it requires an authenticated actor
 (`UnauthorizedError` without one) and **all** of the route's `(action, subject)` pairs. A denial is
 `MissingAbilityError` (`403`) carrying only the pairs the caller lacks, which the error body exposes
-as `requiredAbilities`.
+as `requiredAbilities`. The localized `message` lists the same pairs (`authorization.required_ability`
+formats each from its labels, for example "Required permissions: Read Role"), so any client can show
+what grants access without reading the structured field.
 
 - **Resolved from the database on every request, with no cache**, so revoking a role or grant takes
   effect immediately. A cache would be a deliberate future optimization.

@@ -387,6 +387,9 @@ describe('Auth (e2e)', () => {
         subjectLabel: 'Papel',
       },
     ]);
+    expect(ptBody.message).toBe(
+      'Você não possui permissão para executar esta ação. Permissões necessárias: Ler Papel',
+    );
 
     const enResponse = await agent
       .get('/api/roles')
@@ -403,6 +406,9 @@ describe('Auth (e2e)', () => {
         subjectLabel: 'Role',
       },
     ]);
+    expect(enBody.message).toBe(
+      'You do not have permission to perform this action. Required permissions: Read Role',
+    );
   });
 
   it('admin (full catalog) can reach both /users and /roles', async () => {

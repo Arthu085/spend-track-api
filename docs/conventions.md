@@ -89,8 +89,8 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
   `.paginatedResponse(<ItemDto>)`. The response has the items in `data` and
   `{ total, page, limit }` in `meta`.
 - Errors come from the global filter with `statusCode`, `error`, `message`, `timestamp`, and `path`.
-  Only a `MissingAbilityError` 403 adds `requiredAbilities`, and only an unexpected 500 on an audited
-  route adds `auditId`. DTO validation 400s use the same shape, but `message` is an array of
+  Only a `MissingAbilityError` 403 adds `requiredAbilities` (its `message` also lists them), and
+  only an unexpected 500 on an audited route adds `auditId`. DTO validation 400s use the same shape, but `message` is an array of
   translated messages.
 - Every endpoint has accurate Swagger metadata. `build()` documents the shared error responses from
   route traits (401 and unconfirmed-email 403 unless `.public()`, CSRF 403 on unsafe methods, ability
@@ -166,6 +166,11 @@ including a `docs/modules/<name>.md` and a row in [`PROJECT.md`](PROJECT.md#modu
 - `.ability({ action, subject })` requirements are ANDed. UPDATE and DELETE routes also require READ
   on the same subject. Administrative CREATE routes do not; financial CREATE routes do (see
   [Financial data ownership](#financial-data-ownership)).
+- Every permission denial states what grants access. A denial for missing abilities is always a
+  `MissingAbilityError` built with the missing pairs (raised by `AbilitiesGuard` for `.ability(...)`
+  routes; never a bare `ForbiddenError`); its `message` lists them and `requiredAbilities` carries
+  them. A denial based on a role or the caller's status names that role or status in its message
+  (for example, "Only an active admin can modify an admin").
 - Abilities and the access token's user and session are re-checked against the database on every
   request, so revocations apply immediately.
 
