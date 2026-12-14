@@ -11,11 +11,11 @@ import {
 } from '@shared/presentation/decorators';
 import type { AuthenticatedUser } from '@shared/presentation/http';
 import { ParseUuidParamPipe } from '@shared/presentation/pipes';
+import { CreateCreditCardPurchaseBatchUseCase } from '../../application/use-cases/create-credit-card-purchase-batch.use-case';
 import {
-  CreateCreditCardPurchaseBatchUseCase,
-  type CreditCardPurchaseBatchItem,
-} from '../../application/use-cases/create-credit-card-purchase-batch.use-case';
-import { CreateCreditCardPurchaseUseCase } from '../../application/use-cases/create-credit-card-purchase.use-case';
+  CreateCreditCardPurchaseUseCase,
+  type CreateCreditCardPurchaseInput,
+} from '../../application/use-cases/create-credit-card-purchase.use-case';
 import { CreateCreditCardRefundUseCase } from '../../application/use-cases/create-credit-card-refund.use-case';
 import { DeleteCreditCardPurchaseUseCase } from '../../application/use-cases/delete-credit-card-purchase.use-case';
 import { DeleteCreditCardRefundUseCase } from '../../application/use-cases/delete-credit-card-refund.use-case';
@@ -32,7 +32,7 @@ import { CreditCardRefundResponseDto } from '../dto/output/credit-card-refund.re
 
 function toPurchaseInput(
   dto: CreateCreditCardPurchaseDto,
-): CreditCardPurchaseBatchItem {
+): Omit<CreateCreditCardPurchaseInput, 'ownerId'> {
   return {
     cardUuid: dto.cardUuid,
     categoryUuid: dto.categoryUuid,
