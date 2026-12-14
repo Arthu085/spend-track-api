@@ -9,6 +9,7 @@ import { CreditCardPaymentLedger } from './application/services/credit-card-paym
 import { CreditCardPendingOperationSources } from './application/services/credit-card-pending-operation-sources';
 import { CreditCardStatements } from './application/services/credit-card-statements';
 import { CancelCreditCardPaymentUseCase } from './application/use-cases/cancel-credit-card-payment.use-case';
+import { CreateCreditCardPurchaseBatchUseCase } from './application/use-cases/create-credit-card-purchase-batch.use-case';
 import { CreateCreditCardPurchaseUseCase } from './application/use-cases/create-credit-card-purchase.use-case';
 import { CreateCreditCardRefundUseCase } from './application/use-cases/create-credit-card-refund.use-case';
 import { CreateCreditCardUseCase } from './application/use-cases/create-credit-card.use-case';
@@ -112,6 +113,7 @@ import { CreditCardsReportsController } from './presentation/controllers/credit-
     GenerateCreditCardPurchasesReportUseCase,
     GetCreditCardPurchaseUseCase,
     CreateCreditCardPurchaseUseCase,
+    CreateCreditCardPurchaseBatchUseCase,
     CreateCreditCardRefundUseCase,
     UpdateCreditCardPurchaseUseCase,
     DeleteCreditCardPurchaseUseCase,

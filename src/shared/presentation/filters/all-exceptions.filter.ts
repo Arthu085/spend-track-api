@@ -63,6 +63,8 @@ const I18N_KEY_PATTERN = /^[a-z0-9_]+(\.[a-z0-9_]+)+$/i;
 
 const ROUTE_NOT_FOUND_MESSAGE_KEY = 'errors.route_not_found';
 
+const REQUIRED_ABILITY_MESSAGE_KEY = 'authorization.required_ability';
+
 @Injectable()
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -81,10 +83,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = httpContext.getResponse<Response>();
     const lang = I18nContext.current(host)?.lang;
 
+    const requiredAbilities = this.describeRequiredAbilities(exception, lang);
+
     const { status, message, internal } = this.resolve(
       exception,
       request,
       lang,
+      requiredAbilities,
     );
 
     if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -98,7 +103,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       });
     }
 
-    const requiredAbilities = this.describeRequiredAbilities(exception, lang);
     const auditId = this.resolveAuditReferenceId(request, internal);
 
     const body: ErrorResponseBody = {
@@ -154,12 +158,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
     exception: unknown,
     request: Request,
     lang: string | undefined,
+    requiredAbilities: RequiredAbilityView[] | undefined,
   ): { status: HttpStatus; message: string; internal: boolean } {
     if (exception instanceof DomainError) {
       return {
         status: this.statusForDomainError(exception),
         message: this.translate(exception.messageKey, {
-          args: exception.args,
+          args:
+            requiredAbilities !== undefined
+              ? {
+                  ...exception.args,
+                  abilities: this.formatRequiredAbilities(
+                    requiredAbilities,
+                    lang,
+                  ),
+                }
+              : exception.args,
           lang,
         }),
         internal: false,
@@ -241,6 +255,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
         pair.subject,
       ),
     }));
+  }
+
+  private formatRequiredAbilities(
+    requiredAbilities: readonly RequiredAbilityView[],
+    lang: string | undefined,
+  ): string {
+    return requiredAbilities
+      .map(({ actionLabel, subjectLabel }) =>
+        this.translate(REQUIRED_ABILITY_MESSAGE_KEY, {
+          args: { action: actionLabel, subject: subjectLabel },
+          lang,
+        }),
+      )
+      .join(', ');
   }
 
   private isUnmatchedRoute(exception: unknown, request: Request): boolean {

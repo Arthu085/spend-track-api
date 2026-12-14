@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types';
 import {
@@ -374,6 +375,75 @@ describe('Credit cards (e2e)', () => {
       refundableAmount: '150.00',
     });
     await wallet.agent.delete(`${refundPath}/${refundData.uuid}`).expect(409);
+  });
+
+  it('records a batch of purchases together and rolls the whole batch back on any failure', async () => {
+    const wallet = await newWallet();
+
+    const item = {
+      cardUuid: wallet.card,
+      categoryUuid: wallet.groceries,
+      description: 'Market',
+      amount: '300.00',
+      purchaseDate: '2025-10-29',
+    };
+
+    const created = await wallet.agent
+      .post('/api/credit-card-purchases/batch')
+      .send({
+        purchases: [
+          item,
+          {
+            ...item,
+            description: 'Sofa',
+            amount: '1680.00',
+            purchaseDate: '2025-10-05',
+            installmentCount: 10,
+          },
+        ],
+      })
+      .expect(201);
+
+    const purchases = dataOf<PurchaseShape[]>(created.body);
+
+    expect(
+      purchases.map(({ installmentCount, installments }) => [
+        installmentCount,
+        installments[0].invoice.referenceMonth,
+        installments[2]?.invoice.dueDate ?? null,
+      ]),
+    ).toEqual([
+      [1, '2025-11-01', null],
+      [10, '2025-11-01', '2026-01-12'],
+    ]);
+
+    const listed = async () =>
+      (
+        (
+          await wallet.agent
+            .get(`/api/credit-card-purchases?cardUuid=${wallet.card}`)
+            .expect(200)
+        ).body as EnvelopeBody<PurchaseShape[]>
+      ).meta?.total;
+
+    await expect(listed()).resolves.toBe(2);
+
+    await wallet.agent
+      .post('/api/credit-card-purchases/batch')
+      .send({
+        purchases: [item, { ...item, categoryUuid: randomUUID() }],
+      })
+      .expect(404);
+    await wallet.agent
+      .post('/api/credit-card-purchases/batch')
+      .send({ purchases: [] })
+      .expect(400);
+    await wallet.agent
+      .post('/api/credit-card-purchases/batch')
+      .send({ purchases: [item, { ...item, amount: 'abc' }] })
+      .expect(400);
+
+    await expect(listed()).resolves.toBe(2);
   });
 
   it('keeps one default card and blocks purchases on an archived card', async () => {
