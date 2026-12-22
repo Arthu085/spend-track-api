@@ -19,6 +19,7 @@ import { PreferencesModule } from '@modules/preferences/preferences.module';
 import { TransactionsModule } from '@modules/transactions/transactions.module';
 import { CreditCardsModule } from '@modules/credit-cards/credit-cards.module';
 import { RecurrencesModule } from '@modules/recurrences/recurrences.module';
+import { SimulationsModule } from '@modules/simulations/simulations.module';
 import { UsersModule } from '@modules/users/users.module';
 
 @Module({
@@ -41,6 +42,7 @@ import { UsersModule } from '@modules/users/users.module';
     BudgetsModule,
     InvestmentsModule,
     DashboardModule,
+    SimulationsModule,
     CoreHealthModule,
     CoreI18nModule,
     CoreHttpModule,

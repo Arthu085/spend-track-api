@@ -6,6 +6,7 @@ import { DashboardModule } from '@modules/dashboard/dashboard.module';
 import { InvestmentsModule } from '@modules/investments/investments.module';
 import { PreferencesModule } from '@modules/preferences/preferences.module';
 import { RecurrencesModule } from '@modules/recurrences/recurrences.module';
+import { SimulationsModule } from '@modules/simulations/simulations.module';
 import { TransactionCategoriesModule } from '@modules/transaction-categories/transaction-categories.module';
 import { TransactionsModule } from '@modules/transactions/transactions.module';
 import { Action } from '@shared/domain/enums/action.enum';
@@ -51,6 +52,12 @@ describe('financial route ability policy', () => {
       );
     },
   );
+
+  it('lets simulations, which store nothing, run with READ on the dashboard', () => {
+    expect(
+      registeredRoutesOf(SimulationsModule).map(({ abilities }) => abilities),
+    ).toEqual([[{ action: Action.READ, subject: Subject.DASHBOARD }]]);
+  });
 
   it('keeps preferences free of ability requirements', () => {
     const routes = registeredRoutesOf(PreferencesModule);

@@ -189,8 +189,9 @@ add) belongs to exactly one user through a `user_id` FK, and only that user can 
   requires abilities on it by HTTP method: `GET` requires `READ`; `POST` requires `CREATE` and `READ`;
   `PATCH` and `PUT` require `UPDATE` and `READ`; `DELETE` requires `DELETE` and `READ`. Unlike
   administrative CREATE routes, financial `POST` routes also require `READ`, so every financial write
-  needs read access to the same records. `preferences` is the exception: it requires authentication
-  only.
+  needs read access to the same records. There are two exceptions: `preferences` requires
+  authentication only, and `POST /simulations`, which writes nothing, requires `READ` on `DASHBOARD`
+  ([`modules/simulations.md`](modules/simulations.md#access)).
 - **Abilities and roles never widen it.** An ability only lets a user reach their own records; it
   never exposes another user's. `ADMIN` holds every ability and still reaches another user's finances
   exactly like any other user: not at all.
