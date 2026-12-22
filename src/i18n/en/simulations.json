@@ -1,0 +1,5 @@
+{
+  "errors": {
+    "item_before_current_month": "A simulated item cannot start before the current month"
+  }
+}

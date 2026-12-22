@@ -6,6 +6,10 @@ import {
   type CardBalance,
   type InvoiceStatement,
 } from '../../domain/billing/invoice-statement';
+import {
+  withProspectiveCharges,
+  type ProspectiveCharge,
+} from '../../domain/billing/prospective-charges';
 import type { CreditCardInvoiceEntity } from '../../domain/entities/credit-card-invoice.entity';
 import type { CreditCardEntity } from '../../domain/entities/credit-card.entity';
 import {
@@ -42,6 +46,19 @@ export class CreditCardStatements {
 
     return buildInvoiceStatements(
       await this.invoiceRepository.findTotals(ownerId, { cardIds }),
+      financeToday(),
+    );
+  }
+
+  async forOwnerWithCharges(
+    ownerId: number,
+    charges: readonly ProspectiveCharge[],
+  ): Promise<InvoiceStatement[]> {
+    return buildInvoiceStatements(
+      withProspectiveCharges(
+        await this.invoiceRepository.findTotals(ownerId, {}),
+        charges,
+      ),
       financeToday(),
     );
   }
