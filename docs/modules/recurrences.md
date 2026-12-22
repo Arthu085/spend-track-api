@@ -14,7 +14,8 @@ payloads are in Swagger; this document covers the rules behind them.
 
 - `index.ts`: `RECURRENCE_CARD_CHARGE_REPOSITORY`/`RecurrenceCardChargeRepository` with
   `PlannedCardChargeTotal`, `PlannedCardCharge`, and `PlannedCardChargesDue`, and `SavingPlans` with
-  `SavingPlan`, consumed by `dashboard`.
+  `SavingPlan`, consumed by `dashboard`. `RecurrenceFrequency`, `scheduleDates`, and
+  `GENERATION_HORIZON_MONTHS`, consumed by `simulations` with the card charge repository.
 - `presentation.ts`: `SavingPlanResponseDto`, used by the dashboard response.
 - `RecurrenceCardChargePendingOperations` registers into the credit card pending operations registry
   ([`credit-cards.md`](credit-cards.md#archiving-with-planned-operations)).

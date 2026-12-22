@@ -24,6 +24,7 @@ presentation layers; cross-cutting wiring lives in `src/core/`. The architecture
 | Investments | Investments, reserves, and goals with contributions, withdrawals, and manual valuations | [`investments.md`](docs/modules/investments.md) |
 | Preferences | Spending perspective (purchase date or invoice month) and the dashboard's default month | [`preferences.md`](docs/modules/preferences.md) |
 | Dashboard | A monthly summary of income, expenses, balances, invoices, budgets, investments, and daily spending guidance | [`dashboard.md`](docs/modules/dashboard.md) |
+| Simulations | A comparison of the coming months with and without hypothetical purchases, recurring entries, and investments | [`simulations.md`](docs/modules/simulations.md) |
 
 The rules that keep these figures consistent:
 

@@ -1,0 +1,6 @@
+export enum SimulatedItemType {
+  CARD_PURCHASE = 'CARD_PURCHASE',
+  EXPENSE = 'EXPENSE',
+  INCOME = 'INCOME',
+  INVESTMENT = 'INVESTMENT',
+}

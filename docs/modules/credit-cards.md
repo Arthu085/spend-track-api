@@ -19,8 +19,11 @@ payloads are in Swagger; this document covers the rules behind them.
   `findOwnedCreditCard`, `InactiveCreditCardError`, `CreditCardInvoiceAssigner`,
   `CreateCreditCardPurchaseUseCase`, and
   `CREDIT_CARD_PENDING_OPERATIONS`/`CreditCardPendingOperationsRegistry`, consumed by `recurrences`.
+  `simulations` also consumes the statements, the assigner, `ProspectiveCharge`, `splitInstallments`,
+  and `CreditCardInstallmentsExceedAmountError`.
 - `presentation.ts`: `CreditCardInvoiceListResponseDto`, used by the dashboard response, and
-  `CreditCardRefResponseDto`, used by the recurrence response.
+  `CreditCardRefResponseDto`, used by the recurrence response. `MAX_INSTALLMENTS`, used by the
+  simulation input.
 - `persistence.ts`: `CreditCardMapper`, used by the recurrence mapper.
 - `credit-cards.module.ts`: `CreditCardsModule`. It imports `AccountsModule` and
   `TransactionCategoriesModule`; neither imports it back.

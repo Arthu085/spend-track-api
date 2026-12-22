@@ -204,3 +204,40 @@ describe('CreditCardPaymentLedger', () => {
     await expect(ledger.hasEntries(1, 3)).resolves.toBe(true);
   });
 });
+
+describe('CreditCardStatements with prospective charges', () => {
+  it('adds the charges to stored and missing invoices, using earlier credit first', async () => {
+    const card = buildCreditCard({ id: 4, closingDay: 5, dueDay: 12 });
+
+    const stored = {
+      invoice: buildCreditCardInvoice({ card, referenceMonth: '2026-11-01' }),
+      charges: 10000,
+      credits: 15000,
+      paid: 0,
+    };
+
+    const statements = await new CreditCardStatements(
+      mockOf<CreditCardInvoiceRepository>({
+        findTotals: jest.fn().mockResolvedValue([stored]),
+      }),
+    ).forOwnerWithCharges(1, [
+      { card, referenceMonth: '2026-11-01', amount: 2000 },
+      { card, referenceMonth: '2026-12-01', amount: 2000 },
+      { card, referenceMonth: '2027-01-01', amount: 2000 },
+    ]);
+
+    expect(
+      statements.map(({ invoice, charges, outstanding }) => [
+        invoice.referenceMonth,
+        invoice.dueDate,
+        charges,
+        outstanding,
+      ]),
+    ).toEqual([
+      ['2026-11-01', '2026-11-12', 12000, 0],
+      ['2026-12-01', '2026-12-12', 2000, 0],
+      ['2027-01-01', '2027-01-12', 2000, 1000],
+    ]);
+    expect(stored.charges).toBe(10000);
+  });
+});

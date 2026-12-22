@@ -11,7 +11,7 @@ The REST API of Spend Track, a personal financial organization system, consumed 
 authentication with cookie-based sessions, user and role management with administrator safeguards,
 ability-based authorization, request auditing, and transactional email delivery (email confirmation, password reset, and account notifications).
 On top of it, each user manages their own finances: accounts, global and personal transaction categories,
-financial preferences, transactions, credit cards with invoices and installments, recurring income, expenses, and card charges, monthly budgets, investments, reserves, and savings goals, and a monthly dashboard. Financial data is private to its owner, administrators
+financial preferences, transactions, credit cards with invoices and installments, recurring income, expenses, and card charges, monthly budgets, investments, reserves, and savings goals, a monthly dashboard, and simulations of the coming months. Financial data is private to its owner, administrators
 included ([financial data ownership](conventions.md#financial-data-ownership)).
 
 ## Stack
@@ -43,6 +43,7 @@ included ([financial data ownership](conventions.md#financial-data-ownership)).
 | [`budgets`](modules/budgets.md)                               | Per-user monthly budgets: an overall spending limit and optional category limits per month                                                                                   | Yes         |
 | [`investments`](modules/investments.md)                       | Per-user investments, reserves, and goals with one-time, mandatory, and additional contributions, withdrawals, and manual valuations, PDF report                             | Yes         |
 | [`dashboard`](modules/dashboard.md)                           | Monthly financial summary computed from the caller's own records                                                                                                             | Yes         |
+| [`simulations`](modules/simulations.md)                       | Projection of the coming months with and without hypothetical items, storing nothing                                                                                         | Yes         |
 
 There is no self-registration: users are created by an administrator or by the seed.
 
